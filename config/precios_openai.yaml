@@ -72,3 +72,19 @@
   entrada_por_millon: 2.00
   entrada_cacheada_por_millon: 0.50
   salida_por_millon: 8.00
+
+# Consultadas el 2026-12-09 en https://developers.openai.com/api/docs/pricing
+# (tramo estándar, entrada de hasta 272K tokens). Son los dos candidatos a
+# sustituir a gpt-5.6-luna; están aquí para que una prueba con cualquiera de
+# ellos dé su coste, no porque se haya decidido cambiar.
+- modelo: gpt-6-luna
+  vigente_desde: 2026-12-09
+  entrada_por_millon: 0.10
+  entrada_cacheada_por_millon: 0.01
+  salida_por_millon: 0.50
+
+- modelo: gpt-6.1-terra
+  vigente_desde: 2026-12-09
+  entrada_por_millon: 1.00
+  entrada_cacheada_por_millon: 0.05
+  salida_por_millon: 5.00

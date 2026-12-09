@@ -105,6 +105,19 @@ if __name__ == "__main__":
         print(f"El puerto {PUERTO} está ocupado por otro programa. Se usa el "
               f"{puerto}.")
 
+    # Antes de `_avisar` y de `crear_app`: `cargar` descarta una carpeta que
+    # no existe, así que tienen que estar creadas antes de leerla. Desde el
+    # 2026-12-09; ver `backend/arranque.py`.
+    from backend.arranque import copiar_env_de_ejemplo, preparar_carpetas
+    from backend.empaquetado import carpeta_de_trabajo, empaquetado
+
+    if empaquetado() and copiar_env_de_ejemplo(carpeta_de_trabajo()):
+        print("Primera vez: se ha creado el fichero .env a partir de "
+              ".env.example. Pon ahí tus claves cuando quieras corregir de "
+              "verdad; mientras, el análisis es simulado.")
+    for mensaje in preparar_carpetas(raiz):
+        print(mensaje)
+
     _avisar(raiz)
 
     threading.Thread(

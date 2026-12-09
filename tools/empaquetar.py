@@ -39,6 +39,9 @@ RECURSOS = [
     ("criteria", "criteria"),
     ("config", "config"),
     ("docs/maestro", "docs/maestro"),
+    # Sin él, el panel de gobernanza del ejecutable marca R3 en rojo: los
+    # criterios pendientes se cruzan con esta lista. Visto el 2026-12-09.
+    ("docs/PENDIENTE_OFICIAL.md", "docs"),
     ("frontend/dist", "frontend/dist"),
 ]
 
