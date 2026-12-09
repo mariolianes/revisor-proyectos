@@ -32,7 +32,13 @@ LIMITE_DE_CITA = 1500
 LIMITE_DE_RESUMEN = 500
 LIMITE_DE_OBSERVACION = 800
 LIMITE_DE_DUDA = 500
-LIMITE_DE_REPARO = 500
+# Un reparo lo redacta el propio sistema, no el motor, y algunos llevan
+# dentro las citas del motor: el de `cita_recortada` lleva la cita original y
+# la recortada, cada una de hasta `LIMITE_DE_CITA`. Con 500 se rechazaba un
+# análisis entero por un aviso que el sistema mismo había compuesto (visto en
+# la primera prueba real, 2026-12-09). Cabe lo que cabe en dos citas más su
+# explicación, y sigue habiendo límite.
+LIMITE_DE_REPARO = 2 * LIMITE_DE_CITA + 1000
 LIMITE_DE_APERTURA_O_CIERRE = 600
 LIMITE_DE_LINEA_DE_DEVOLUCION = 400
 
