@@ -17,9 +17,19 @@
 #
 # Los códigos se comparan en mayúsculas y sin espacios sobrantes.
 
-AND: []
-MAD: []
-CAN: []
-MUR: []
-ARA: []
+# Catálogo confirmado con el docente el 2026-12-09 (CESUR, curso 2026-2027).
+AND:
+  - AND-MAL-01   # Málaga Este
+  - AND-MAL-02   # Málaga Teatinos
+  - AND-SEV-01   # Sevilla
+  - AND-SEV-02   # Sevilla Cartuja
+MAD:
+  - MAD-MAD-01   # Madrid Chamartín
+  - MAD-MAD-02   # Madrid Plaza Elíptica
+CAN:
+  - CAN-LPA-01   # Las Palmas
+MUR:
+  - MUR-MUR-01   # Murcia Parque Empresarial
+ARA:
+  - ARA-ZAR-01   # Zaragoza
 EXT: []

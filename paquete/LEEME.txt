@@ -1,0 +1,98 @@
+REVISOR DE PROYECTOS - Beta
+===========================
+
+Para empezar
+------------
+
+1. Abre "RevisorDeProyectos.exe" con doble clic.
+2. Se abre el navegador solo. Si tarda, espera unos segundos: la primera vez
+   arranca mas despacio.
+3. Ya esta. No hay que instalar nada, ni crear carpetas: el programa
+   prepara solo toda la estructura del curso la primera vez.
+
+La guia paso a paso esta en PRIMEROS-PASOS.txt.
+
+La primera vez veras dos avisos en pantalla, en rojo. Son correctos: dicen
+que faltan las dos claves. Sigue leyendo.
+
+
+Las dos claves
+--------------
+
+Se ponen en el fichero ".env", que esta en esta misma carpeta (si aun
+no lo ves, abre el programa una vez y se crea solo). Se abre con
+el Bloc de notas.
+
+  OPENAI_API_KEY    Sin ella, el analisis es SIMULADO: el programa funciona
+                    entero pero no llama a ningun motor, asi que lo que te
+                    ensena no es una correccion real. Util para mirar las
+                    pantallas sin gastar.
+
+  SUPABASE_URL      Las dos juntas. Sin ellas el programa funciona igual,
+  SUPABASE_SERVICE  pero lo que registres se pierde al cerrarlo.
+  _KEY
+
+Pega cada una detras de su "=", sin comillas y sin espacios. Guarda, cierra
+el programa y vuelve a abrirlo.
+
+Los avisos desaparecen cuando la clave correspondiente esta puesta. Si sigue
+apareciendo uno, es que esa clave no ha llegado bien.
+
+
+Como se usa
+-----------
+
+Los trabajos se dejan en la carpeta "CESUR_2026-2027\01_ENTRADA_TRABAJOS",
+dentro de la subcarpeta de su comunidad y su entrega. Por ejemplo:
+
+  CESUR_2026-2027\01_ENTRADA_TRABAJOS\AND_ANDALUCIA\E02\PENDIENTES\
+
+Solo se miran las carpetas PENDIENTES. La carpeta INCIDENCIAS de cada
+comunidad es donde el programa deja lo que no ha podido identificar: es un
+destino, no un sitio del que coger trabajo.
+
+En la pantalla "Entregas" veras lo que espera. El programa propone; tu
+confirmas. No corrige por su cuenta ni manda nada a ningun alumno.
+
+
+Cosas que conviene saber
+------------------------
+
+- El programa usa el puerto 8000. Si lo tienes ocupado, coge el siguiente y
+  te lo dice en la ventana negra. No pasa nada.
+
+- La ventana negra que se abre detras del navegador ES el programa. Si la
+  cierras, se cierra todo. Deja la minimizada.
+
+- Para actualizar: te mandaran un ".exe" nuevo y lo sustituyes. El ".env" y
+  la carpeta de trabajos se quedan como estan; por eso van fuera.
+
+- El programa no borra nada, nunca. Ni un trabajo, ni una version anterior,
+  ni un informe.
+
+
+Si algo no va
+-------------
+
+Mira la ventana negra: los mensajes estan escritos para leerlos, no son
+jerga. Copia lo que ponga y mandalo.
+
+
+De donde sale el programa
+-------------------------
+
+El codigo esta aqui:
+
+  https://github.com/mariolianes/revisor-proyectos
+
+No hace falta que entres para usar el programa. Esta puesto por dos motivos:
+
+  - Para que sepas que puedes mirar como funciona, o que lo mire alguien de
+    tu confianza. Nada de lo que hace esta escondido.
+
+  - Para las actualizaciones. Cuando te manden un ".exe" nuevo, sale de ahi.
+
+Si algun dia quieres que un agente de codigo -Codex o similar- te ayude a
+sacar mejoras, dentro del repositorio hay dos ficheros escritos justo para
+eso: "AGENTS.md", que el agente lee solo al abrirlo, y "docs/CODEX.md", que
+explica como conectarlo y que hay que exigirle.

@@ -61,13 +61,31 @@ que no funciona y ninguna forma de averiguar por qué.
 la interfaz y lanza el programa. Necesita Python y Node instalados, así que
 **no** es lo que se le da al docente.
 
-## Lo que falta antes de dársela
+## El primer arranque
 
-- **Las cuatro migraciones aplicadas** en su Supabase. Sin eso el programa
-  arranca, pero no guarda nada: hay una guía en
-  `docs/migraciones/2026-09-03-guia-de-aplicacion.md`.
-- **Sus listados de alumnos importados.** No es una comodidad: la capa que
-  quita el nombre del texto antes de mandarlo al motor solo funciona cuando
-  sabe qué nombre tachar. Primero los listados, después las entregas.
-- **Decidir la convención de nombre de archivo**, que sigue abierta desde el
-  informe de las ocho preguntas.
+Desde el 2026-12-09 el programa prepara solo lo que antes había que hacer a
+mano (`backend/arranque.py`):
+
+- Si no hay `.env` al lado del ejecutable, lo crea copiando `.env.example`.
+- Crea las carpetas que indique el `.env` y, dentro de la raíz de
+  expedientes, la estructura fija del curso: carpetas de primer nivel y la
+  bandeja `PENDIENTES` e `INCIDENCIAS` de cada comunidad y fase.
+- Los expedientes de alumno los sigue creando la admisión, uno a uno.
+
+El paquete que se le da sale de `paquete/`: `.env.example` con rutas
+relativas, `LEEME.txt` y `PRIMEROS-PASOS.txt`, más el ejecutable y
+`config/centros.yaml`.
+
+## Estado a 2026-12-09
+
+- **Migraciones:** las seis de `supabase/migrations/` están aplicadas en el
+  proyecto de la beta (comprobado por lectura de columnas). La guía del
+  2026-09-03 cubre las cuatro primeras tras el esquema; la sexta, marca y
+  versión de la entrega, también está aplicada.
+- **Centros:** los nueve de CESUR, en `config/centros.yaml`.
+- **Convención de nombre de archivo:** el alumnado entrega como
+  `Apellido_Nombre_Proyecto_Entrega1`. No hace falta ningún código en el
+  nombre: la identificación compara el nombre del archivo con el listado y
+  lo confirma con la portada (prioridad 3). Simulado contra el listado real
+  el 2026-12-09: 240 de 246 se asignan solos, 6 van a Incidencias, ninguno
+  a la persona equivocada.

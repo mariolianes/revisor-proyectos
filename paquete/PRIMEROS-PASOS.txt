@@ -1,0 +1,108 @@
+PUESTA EN MARCHA - Revisor de Proyectos (version del 9 de diciembre de 2026)
+=========================================================================
+
+Cinco pasos, en este orden. Despues de cada uno hay una comprobacion: si no
+sale lo que dice, para ahi y avisa.
+
+
+PASO 1 - Descomprimir y abrir
+-----------------------------
+
+Descomprime la carpeta donde quieras (por ejemplo, en Documentos) y haz
+doble clic en "RevisorDeProyectos.exe".
+
+La primera vez el programa lo prepara todo solo:
+  - crea el fichero ".env" a partir de ".env.example";
+  - crea la carpeta "CESUR_2026-2027" con TODA la estructura del curso:
+    listados, bandejas de entrada por comunidad y entrega (E01, E02, E03,
+    FINAL), con sus PENDIENTES e INCIDENCIAS, expedientes, informes...;
+  - crea la carpeta "datos-locales", donde vive la correspondencia entre
+    nombre y codigo de cada alumno. No sale nunca de tu equipo.
+
+No hay que crear ninguna carpeta a mano. Las carpetas de cada alumno
+(ALU-...) se crean solas cuando llega su primer trabajo.
+
+  COMPROBACION: se abre el navegador con dos avisos en rojo (falta la clave
+  de OpenAI y faltan las de Supabase). Son correctos en este punto.
+
+La ventana negra que hay detras ES el programa: si la cierras, se cierra
+todo. Dejala minimizada.
+
+
+PASO 2 - Las claves
+-------------------
+
+Abre ".env" con el Bloc de notas y pega cada valor DETRAS del "=", sin
+comillas y sin espacios:
+
+  OPENAI_API_KEY=          <- la clave de OpenAI
+  SUPABASE_URL=            <- https://gdxracjyasphwtfrlhod.supabase.co
+  SUPABASE_SERVICE_KEY=    <- la clave secreta de Supabase (sb_secret_...)
+
+Guarda, cierra el programa (la ventana negra) y vuelve a abrirlo.
+
+  COMPROBACION: ya no hay avisos en rojo.
+
+La base de datos YA ESTA PREPARADA: las seis migraciones estan aplicadas
+(comprobado el 9 de diciembre de 2026) y esta vacia. No hay que hacer nada
+en Supabase.
+
+
+PASO 3 - Los alumnos
+--------------------
+
+Los centros ya vienen dados de alta en "config\centros.yaml" (los nueve
+que acordamos). Si algun dia abre un centro nuevo, se anade ahi.
+
+Copia los cinco Excel de importacion (uno por comunidad: AND, MAD, CAN,
+ARA, MUR) a:
+
+  CESUR_2026-2027\00_LISTADOS_ALUMNOS\
+
+En el programa, pestana "Alumnos": elige el fichero, su comunidad y el
+curso 2026-2027, y pulsa Importar. Uno por comunidad.
+
+  COMPROBACION: 246 altas en total (AND 184, MAD 30, CAN 13, ARA 12,
+  MUR 7) y ninguna fila pendiente. Cada alumno recibe su ALU-...
+
+Si reimportas el mismo listado (por ejemplo, tras una correccion), NO se
+duplica nadie: se reconoce a cada alumno por su ID de tu registro (10001,
+10002...) y sale como "actualizado". Por eso esa columna no se quita.
+
+
+PASO 4 - Una entrega de prueba
+------------------------------
+
+Copia UN trabajo (PDF con texto seleccionable o DOCX) en la bandeja de su
+comunidad y entrega. Uno de la primera entrega de Andalucia va en:
+
+  CESUR_2026-2027\01_ENTRADA_TRABAJOS\AND_ANDALUCIA\E01\PENDIENTES\
+
+El nombre del archivo puede ser el que pediste (Apellido_Nombre_Proyecto_
+Entrega1.pdf). El programa busca al alumno por el nombre del archivo y lo
+confirma con la portada. Si no puede confirmarlo, lo aparta a INCIDENCIAS
+y te dice por que: nunca lo asigna a la persona equivocada. Despues lo
+renombra el solo a ALU-..._E1_v01.pdf dentro del expediente del alumno.
+
+  COMPROBACION:
+  1. El archivo aparece en "Esperan tu confirmacion".
+  2. Al confirmarlo, entra en el expediente del alumno correcto.
+  3. "Analizar" te pregunta antes de mandar nada al motor.
+  4. Al terminar: semaforo, observaciones con su cita, y un borrador.
+
+
+PASO 5 - Lo que hay que mirar con calma
+---------------------------------------
+
+Que cada observacion traiga una cita que EXISTA de verdad en el trabajo.
+Es lo que impide que a un alumno le llegue una critica inventada. Si alguna
+no cuadra, es la informacion mas valiosa que nos puedes mandar.
+
+
+Lo que el programa NO hace, y no es un fallo
+--------------------------------------------
+
+- No manda nada a ningun alumno. Redacta un borrador y se detiene.
+- No pone notas. La estimacion que ves es interna y provisional.
+- No borra nada: ni un trabajo, ni una version anterior, ni un informe.
+- No decide de quien es un trabajo cuando hay duda: lo aparta y lo dice.

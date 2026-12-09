@@ -150,13 +150,16 @@ def _consumo_de(uso) -> ConsumoDeLlamada | None:
 # adivinar por dónde -`gpt-5.2` y `gpt-5.4` aceptan `temperature`; `gpt-5.5`
 # y los tres `gpt-5.6` la rechazan-, así que se enumeran los prefijos que
 # fallaron de verdad y no el «gpt-5» que parecería razonable.
-_SIN_TEMPERATURA = ("o1", "o3", "o4", "gpt-5.5", "gpt-5.6")
+#
+# `gpt-6` medido el 2026-12-09 contra `gpt-6-luna` y `gpt-6.1-terra`: los
+# dos responden 400 a `temperature` y aceptan `reasoning.effort`.
+_SIN_TEMPERATURA = ("o1", "o3", "o4", "gpt-5.5", "gpt-5.6", "gpt-6")
 
 # Modelos que admiten `reasoning.effort`. Mismo criterio: medido, no
 # supuesto. `gpt-4.1` responde 400 «Unsupported parameter:
 # 'reasoning.effort'», así que mandarlo a todo el mundo rompería el modelo
 # que el sistema usaba hasta ahora.
-_CON_ESFUERZO = ("o1", "o3", "o4", "gpt-5.5", "gpt-5.6")
+_CON_ESFUERZO = ("o1", "o3", "o4", "gpt-5.5", "gpt-5.6", "gpt-6")
 
 ESFUERZOS = ("minimal", "low", "medium", "high")
 
