@@ -20,6 +20,8 @@ from backend.persistencia.modelos import (
     EntregaRegistrada,
 )
 from backend.servicios.lectura_objetiva import FichaDeLectura, leer, localizar
+from backend.expedientes.estructura import cargar_estructura
+from backend.servicios.propuesta_bandeja import archivar_en_expediente, proponer
 from backend.vigilancia.carpeta import ArchivoVisto, mirar
 
 router = APIRouter(prefix="/api")
@@ -128,7 +130,49 @@ def obtener_pendientes(peticion: Request) -> list[ArchivoVisto]:
     registrados = {
         entrega.nombre_archivo for entrega in _almacen(peticion).listar()
     }
-    return mirar(carpeta, registrados)
+    vistos = mirar(carpeta, registrados)
+    return _con_propuesta_de_bandeja(peticion, vistos)
+
+
+def _estructura(peticion: Request):
+    """La estructura de carpetas del curso, o `None` si no se puede leer."""
+    try:
+        return cargar_estructura(_raiz(peticion))
+    except Exception:
+        return None
+
+
+def _con_propuesta_de_bandeja(
+    peticion: Request, vistos: list[ArchivoVisto]
+) -> list[ArchivoVisto]:
+    """Propone alumno y fase para lo que llega por las bandejas.
+
+    Ver `backend/servicios/propuesta_bandeja.py`. Si algo falla al proponer,
+    el archivo se enseña igual, sin propuesta: es mejor que el docente lo
+    identifique a mano que no verlo.
+    """
+    cfg = _estructura(peticion)
+    if cfg is None:
+        return vistos
+    almacen = _almacen(peticion)
+    listado = getattr(peticion.app.state, "listado_local", None)
+    try:
+        alumnos = almacen.listar_alumnos()
+        nombres = listado.todos() if listado is not None else {}
+        entregas = almacen.listar()
+    except Exception:
+        return vistos
+    resultado = []
+    for visto in vistos:
+        try:
+            visto = proponer(
+                visto, cfg=cfg, alumnos=alumnos, nombres=nombres,
+                entregas=entregas,
+            )
+        except Exception:
+            pass
+        resultado.append(visto)
+    return resultado
 
 
 @router.get("/entregas")
@@ -206,6 +250,30 @@ def confirmar(cuerpo: Confirmacion, peticion: Request) -> FichaDeLectura:
     )
 
     avisos: list[str] = []
+
+    # Copia renombrada al expediente del alumno, que se crea si no existía.
+    # Solo para una entrega nueva y llegada por una bandeja; si falla, la
+    # entrega queda registrada igual y se avisa.
+    if (ya_registrada is None and configuracion.raiz_expedientes is not None
+            and len(Path(relativa).parts) == 4):
+        cfg = _estructura(peticion)
+        if cfg is not None:
+            try:
+                archivado = archivar_en_expediente(
+                    origen=ruta, raiz_repositorio=_raiz(peticion),
+                    raiz_expedientes=configuracion.raiz_expedientes, cfg=cfg,
+                    student_id=entrega.codigo_alumno, fase=entrega.fase,
+                    version=entrega.version,
+                )
+                if archivado:
+                    avisos.append(
+                        f"Archivado en el expediente del alumno: {archivado}."
+                    )
+            except Exception as fallo:
+                avisos.append(
+                    "La entrega está registrada, pero no se ha podido copiar "
+                    f"al expediente del alumno: {fallo}"
+                )
 
     if ya_registrada is not None and ya_registrada.id == entrega.id:
         avisos.append(
