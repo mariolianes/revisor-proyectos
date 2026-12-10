@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react"
+import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -80,25 +80,20 @@ describe("Entregas", () => {
     expect(await screen.findByText(/se pierde al cerrarlo/)).toBeInTheDocument()
   })
 
-  it("al confirmar abre la ficha de la entrega", async () => {
+  it("al confirmar se queda en la bandeja y enseña lo que ha pasado", async () => {
     const alAbrirFicha = vi.fn()
-    const FICHA_CONFIRMADA = {
+    vi.mocked(api.confirmar).mockResolvedValue({
       entrega: { ...REGISTRADA, id: "id-nueva" },
       medidas: null, comprobaciones: [], evolucion: null,
       comparada_con: null,
       aviso: "Este archivo ya estaba registrado como entrega.",
-    }
-    vi.mocked(api.confirmar).mockResolvedValue(FICHA_CONFIRMADA)
+    })
     render(<Entregas alAbrirFicha={alAbrirFicha} />)
 
     await userEvent.click(await screen.findByRole("button", { name: /confirmar/i }))
 
-    // Con la ficha entera, no solo con el identificador: es la unica que
-    // trae los avisos que compone confirmar, y pedirla otra vez por su
-    // identificador los borra (ver App.test.tsx).
-    await waitFor(() =>
-      expect(alAbrirFicha).toHaveBeenCalledWith("id-nueva", FICHA_CONFIRMADA),
-    )
+    expect(await screen.findByText(/Confirmada: .*ya estaba registrado/)).toBeInTheDocument()
+    expect(alAbrirFicha).not.toHaveBeenCalled()
   })
 
   it("enseña el error del servidor sin romperse", async () => {

@@ -553,3 +553,20 @@ export interface InformeCentro {
   semaforos: DistribucionSemaforos
   coste: InformeDeCoste
 }
+
+export interface ResultadoEnCola {
+  id: string
+  codigo_alumno: string
+  fase: string
+  correcto: boolean
+  mensaje: string
+}
+
+export interface EstadoDeCola {
+  en_marcha: boolean
+  actual: string | null
+  actual_codigo: string | null
+  pendientes: number
+  total: number
+  resultados: ResultadoEnCola[]
+}

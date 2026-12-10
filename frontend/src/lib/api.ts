@@ -2,7 +2,7 @@ import type {
   ArchivoVisto, CambioDeValor, Confirmacion, Documento, EntregaRegistrada,
   Entorno, EstadoGobernanza, FichaDeLectura, Pendiente, PeticionRevision,
   Propuesta, ResultadoAnalisis, Resultado, Seccion, CriterioDerivado,
-  ListadoDisponible, ResultadoDeImportacion, InformeCentro,
+  ListadoDisponible, ResultadoDeImportacion, InformeCentro, EstadoDeCola,
 } from "./tipos"
 
 const BASE = "/api"
@@ -148,4 +148,15 @@ export const api = {
       method: "POST",
       body: JSON.stringify(peticion),
     }),
+
+  // La cola de análisis (`backend/api/cola.py`): las confirmadas se
+  // analizan una detrás de otra. Igual que `analizar`, la primera llamada
+  // sin confirmar vuelve con 428 mientras `proteccion_datos` siga pendiente.
+  cola: () => pedir<EstadoDeCola>("/cola"),
+  lanzarCola: (confirmoDatosReales = false) =>
+    pedir<EstadoDeCola>("/cola", {
+      method: "POST",
+      body: JSON.stringify({ confirmo_datos_reales: confirmoDatosReales }),
+    }),
+  pararCola: () => pedir<EstadoDeCola>("/cola/parar", { method: "POST" }),
 }

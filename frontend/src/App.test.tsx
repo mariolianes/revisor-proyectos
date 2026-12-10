@@ -66,20 +66,17 @@ describe("App", () => {
     })
   })
 
-  it("al volver de la ficha, la bandeja recarga y el archivo confirmado ya no aparece pendiente", async () => {
+  it("al confirmar, la bandeja recarga y el archivo confirmado ya no aparece pendiente", async () => {
     render(<App />)
 
     await screen.findByText("AF023_DAM_E2_20260115_v1.pdf")
     await userEvent.click(await screen.findByRole("button", { name: /confirmar/i }))
 
-    // Se abre la ficha con prioridad sobre la bandeja.
-    await screen.findByText(/AF023 · DAM · E2/)
-    expect(api.archivosPendientes).toHaveBeenCalledTimes(1)
-
-    await userEvent.click(screen.getByRole("button", { name: /volver/i }))
-
+    // Confirmar deja al docente en la bandeja: confirma uno detrás de otro
+    // y después los manda analizar todos con la cola.
     await waitFor(() => expect(api.archivosPendientes).toHaveBeenCalledTimes(2))
     expect(screen.queryByText("AF023_DAM_E2_20260115_v1.pdf")).not.toBeInTheDocument()
+    expect(api.ficha).not.toHaveBeenCalled()
   })
 
   // El canal entre confirmar y la ficha estaba muerto, y no lo detectaba
@@ -92,7 +89,7 @@ describe("App", () => {
   // Los tres tests de backend que protegían el aviso del ciclo pasaban
   // todos, y el aviso no llegaba a la pantalla. Estos dos cierran el
   // recorrido entero.
-  it("el aviso que devuelve confirmar se ve en la ficha", async () => {
+  it("el aviso que devuelve confirmar se ve en la bandeja", async () => {
     const AVISO =
       "Has declarado el ciclo DAW, pero AF023 está registrado con el ciclo DAM."
     vi.mocked(api.confirmar).mockResolvedValue({
@@ -105,7 +102,7 @@ describe("App", () => {
     await screen.findByText("AF023_DAM_E2_20260115_v1.pdf")
     await userEvent.click(await screen.findByRole("button", { name: /confirmar/i }))
 
-    expect(await screen.findByText(AVISO)).toBeInTheDocument()
+    expect(await screen.findByText(new RegExp(AVISO))).toBeInTheDocument()
   })
 
   it("la ficha de confirmar no se vuelve a pedir, que la borraría", async () => {

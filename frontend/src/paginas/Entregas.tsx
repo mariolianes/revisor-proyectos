@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 
 import { ArchivoPendiente } from "../componentes/ArchivoPendiente"
+import { ColaDeAnalisis } from "../componentes/ColaDeAnalisis"
 import { api } from "../lib/api"
 import type {
   ArchivoVisto, Confirmacion, EntregaRegistrada, Entorno, FichaDeLectura,
@@ -59,6 +60,7 @@ export function Entregas({ alAbrirFicha }: Props) {
   const [registradas, setRegistradas] = useState<EntregaRegistrada[]>([])
   const [error, setError] = useState("")
   const [cargando, setCargando] = useState(true)
+  const [confirmada, setConfirmada] = useState("")
 
   const cargar = useCallback(async () => {
     setCargando(true)
@@ -79,10 +81,29 @@ export function Entregas({ alAbrirFicha }: Props) {
 
   useEffect(() => { void cargar() }, [cargar])
 
+  // La cola refresca la lista cada vez que termina un análisis: sin poner
+  // «Mirando la carpeta…», que haría parpadear la pantalla cada vez.
+  const recargarSinParpadeo = useCallback(async () => {
+    try {
+      setRegistradas(await api.entregas())
+    } catch {
+      // Si falla, la próxima recarga completa lo dirá.
+    }
+  }, [])
+
+  // Confirmar deja al docente en la bandeja, no le lleva a la ficha: con
+  // decenas de trabajos por entrega, confirma uno detrás de otro y después
+  // los manda analizar todos con la cola. Lo que la ficha habría dicho al
+  // confirmar -archivado en el expediente, ciclo distinto- se enseña aquí.
   async function confirmar(datos: Confirmacion) {
     try {
       const ficha = await api.confirmar(datos)
-      alAbrirFicha(ficha.entrega.id, ficha)
+      setConfirmada(
+        `Confirmada: ${ficha.entrega.codigo_alumno} · ${ficha.entrega.fase} · ` +
+        `versión ${ficha.entrega.version}.` +
+        (ficha.aviso ? ` ${ficha.aviso}` : ""),
+      )
+      await cargar()
     } catch (fallo) {
       setError(fallo instanceof Error ? fallo.message : String(fallo))
     }
@@ -98,6 +119,10 @@ export function Entregas({ alAbrirFicha }: Props) {
 
       {error && (
         <p className="mb-6 max-w-lectura text-[13px] text-tinta">{error}</p>
+      )}
+
+      {confirmada && (
+        <p className="mb-6 max-w-lectura text-[13px] text-gris">{confirmada}</p>
       )}
 
       <section className="mb-12">
@@ -129,6 +154,12 @@ export function Entregas({ alAbrirFicha }: Props) {
           </ul>
         )}
       </section>
+
+      <ColaDeAnalisis
+        listas={registradas.filter((e) => e.estado === "RECIBIDO").length}
+        alAvanzar={recargarSinParpadeo}
+        alAbrirFicha={(id) => alAbrirFicha(id)}
+      />
 
       {GRUPOS.map((grupo) => {
         const suyas = registradas.filter((e) => grupo.estados.includes(e.estado))
