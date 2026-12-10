@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -44,6 +44,13 @@ const REGISTRADA = {
   motivo_bloqueo: null, version_criterios: "v2026-2027", modalidad: null,
 }
 
+// La bandeja vive, hasta que «Cola» e «Incidencias» tengan pantalla propia,
+// bajo «Cola de análisis».
+async function abrirBandeja() {
+  render(<App />)
+  await userEvent.click(screen.getByRole("button", { name: /cola de análisis/i }))
+}
+
 describe("App", () => {
   beforeEach(() => {
     // Sin esto, los `mockResolvedValueOnce` de `archivosPendientes` se
@@ -67,7 +74,7 @@ describe("App", () => {
   })
 
   it("al confirmar, la bandeja recarga y el archivo confirmado ya no aparece pendiente", async () => {
-    render(<App />)
+    await abrirBandeja()
 
     await screen.findByText("AF023_DAM_E2_20260115_v1.pdf")
     await userEvent.click(await screen.findByRole("button", { name: /confirmar/i }))
@@ -97,7 +104,7 @@ describe("App", () => {
       evolucion: null, comparada_con: null, aviso: AVISO,
     })
 
-    render(<App />)
+    await abrirBandeja()
 
     await screen.findByText("AF023_DAM_E2_20260115_v1.pdf")
     await userEvent.click(await screen.findByRole("button", { name: /confirmar/i }))
@@ -112,7 +119,7 @@ describe("App", () => {
       aviso: "Este archivo ya estaba registrado como entrega.",
     })
 
-    render(<App />)
+    await abrirBandeja()
 
     await screen.findByText("AF023_DAM_E2_20260115_v1.pdf")
     await userEvent.click(await screen.findByRole("button", { name: /confirmar/i }))
@@ -124,7 +131,7 @@ describe("App", () => {
   it("una entrega abierta desde la lista de registradas sí se pide", async () => {
     vi.mocked(api.entregas).mockResolvedValue([REGISTRADA])
 
-    render(<App />)
+    await abrirBandeja()
 
     const enLaLista = await screen.findByRole("button", {
       name: /AF023 · E2 · versión 1/,
@@ -172,7 +179,7 @@ describe("App", () => {
     })
     vi.mocked(api.analisis).mockResolvedValue(RESULTADO_GUARDADO)
 
-    render(<App />)
+    await abrirBandeja()
 
     const enLaLista = await screen.findByRole("button", {
       name: /AF023 · E2 · versión 1/,
@@ -208,10 +215,11 @@ describe("App · marco", () => {
   it("arranca en Registro y pinta los contadores", async () => {
     render(<App />)
 
-    expect(screen.getByRole("button", { name: /registro/i })).toHaveAttribute("aria-current", "page")
+    const barra = within(screen.getByRole("navigation"))
+    expect(barra.getByRole("button", { name: /registro/i })).toHaveAttribute("aria-current", "page")
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: /por revisar/i })).toHaveTextContent("38"),
+      expect(barra.getByRole("button", { name: /por revisar/i })).toHaveTextContent("38"),
     )
-    expect(screen.getByRole("button", { name: /incidencias/i })).toHaveTextContent("4")
+    expect(barra.getByRole("button", { name: /incidencias/i })).toHaveTextContent("4")
   })
 })

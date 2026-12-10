@@ -14,6 +14,7 @@ import { Estado } from "./paginas/Estado"
 import { Ficha } from "./paginas/Ficha"
 import { Informes } from "./paginas/Informes"
 import { Pendientes } from "./paginas/Pendientes"
+import { Registro } from "./paginas/Registro"
 import { Revision } from "./paginas/Revision"
 
 const TITULO: Record<Vista, string> = {
@@ -110,6 +111,10 @@ export default function App() {
     )
   } else if (anclaEditando) {
     contenido = <Editor ancla={anclaEditando} alVolver={() => setAnclaEditando(null)} />
+  } else if (vista === "registro") {
+    // Analizada o no, de momento se abre la ficha: desde ella se llega a la
+    // revisión. «Por revisar» (Task 9) abrirá directamente la revisión.
+    contenido = <Registro alAbrir={(id) => setFichaAbierta({ id, leida: null })} />
   } else if (vista === "alumnos") {
     contenido = <Alumnos />
   } else if (vista === "informes") {
@@ -138,8 +143,8 @@ export default function App() {
       </div>
     )
   } else {
-    // Registro, Por revisar, Incidencias y Cola tienen pantalla propia en
-    // las tareas siguientes; mientras, la bandeja de siempre.
+    // Por revisar, Incidencias y Cola tienen pantalla propia en las tareas
+    // siguientes; mientras, la bandeja de siempre.
     contenido = entregas
   }
 
