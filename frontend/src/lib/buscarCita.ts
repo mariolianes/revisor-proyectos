@@ -14,6 +14,10 @@ export function normalizarTexto(texto: string): string {
     // Palabra partida al final de línea: «imple-\nmentación».
     .replace(/(\p{L})[-‐]\s+(\p{L})/gu, "$1$2")
     .replace(/\s+/g, " ")
+    // pdf.js puede dar la puntuación en un trozo aparte, y al unir trozos
+    // con espacio queda «Mancha ,»: fuera el espacio junto a la puntuación.
+    .replace(/ ([,.;:!?)\]])/g, "$1")
+    .replace(/([(\[¿¡]) /g, "$1")
     .trim()
     .toLowerCase()
 }

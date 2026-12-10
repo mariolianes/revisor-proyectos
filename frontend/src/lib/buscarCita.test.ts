@@ -29,6 +29,13 @@ describe("buscarCita", () => {
     expect(buscarCita(paginas, "uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce")).toMatchObject({ pagina: 1 })
   })
 
+  it("encuentra aunque pdf.js separe la puntuación en otro trozo", () => {
+    // Visto con un PDF de Word: «Mancha» y «,» llegan como trozos distintos y
+    // al unirlos con espacio queda «Mancha ,».
+    const paginas = ["Sectoriales de Castilla-La Mancha , el cooperativismo ( regional ) tiene peso ."]
+    expect(buscarCita(paginas, "Castilla-La Mancha, el cooperativismo (regional) tiene peso.")).not.toBeNull()
+  })
+
   it("devuelve null si no está", () => {
     expect(buscarCita(["Nada que ver"], "una frase inventada")).toBeNull()
   })
