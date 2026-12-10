@@ -458,6 +458,8 @@ export interface PeticionRevision {
   nota_final_docente?: number | null
   motivo_modificacion_nota?: string | null
   sintesis_provisional?: string | null
+  /** «Confirmar y siguiente»: da la corrección por cerrada (APROBADO). */
+  cerrar?: boolean
 }
 
 

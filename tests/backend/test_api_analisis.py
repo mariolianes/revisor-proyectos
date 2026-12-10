@@ -1722,3 +1722,41 @@ def test_elegida_la_version_el_analisis_vuelve_a_estar_disponible(
 
     r = c.post(f"/api/entregas/{ident}/analisis", json={"confirmo_datos_reales": True})
     assert r.status_code == 200
+
+
+def test_cerrar_la_revision_la_deja_aprobada(cliente) -> None:
+    """«Confirmar y siguiente»: el docente cierra la corrección (§16.1,
+    APROBADO = «corrección cerrada por el profesor»). Solo con su gesto
+    expreso y con el semáforo final elegido."""
+    cliente.post(f"/api/entregas/{cliente.identificador}/analisis",
+                 json={"confirmo_datos_reales": True})
+
+    r = cliente.post(f"/api/entregas/{cliente.identificador}/revision", json={
+        "decisiones": [], "semaforo_final_docente": "AMBAR", "cerrar": True,
+    })
+
+    assert r.status_code == 200
+    assert r.json()["entrega"]["estado"] == "APROBADO"
+
+
+def test_guardar_sin_cerrar_no_cambia_el_estado(cliente) -> None:
+    cliente.post(f"/api/entregas/{cliente.identificador}/analisis",
+                 json={"confirmo_datos_reales": True})
+
+    r = cliente.post(f"/api/entregas/{cliente.identificador}/revision", json={
+        "decisiones": [], "semaforo_final_docente": "AMBAR",
+    })
+
+    assert r.json()["entrega"]["estado"] == "ANALIZADO"
+
+
+def test_no_se_cierra_sin_semaforo_final(cliente) -> None:
+    cliente.post(f"/api/entregas/{cliente.identificador}/analisis",
+                 json={"confirmo_datos_reales": True})
+
+    r = cliente.post(f"/api/entregas/{cliente.identificador}/revision", json={
+        "decisiones": [], "cerrar": True,
+    })
+
+    assert r.status_code == 400
+    assert "semáforo final" in r.json()["detail"]

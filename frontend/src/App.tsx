@@ -15,6 +15,7 @@ import { Ficha } from "./paginas/Ficha"
 import { Incidencias } from "./paginas/Incidencias"
 import { Informes } from "./paginas/Informes"
 import { Pendientes } from "./paginas/Pendientes"
+import { PorRevisar } from "./paginas/PorRevisar"
 import { Registro } from "./paginas/Registro"
 import { Revision } from "./paginas/Revision"
 
@@ -47,6 +48,9 @@ export default function App() {
   const [revisionAbierta, setRevisionAbierta] = useState<
     { id: string; resultado: ResultadoAnalisis } | null
   >(null)
+  // La entrega con la que se abre «Por revisar» cuando se llega desde el
+  // registro pulsando una celda ya analizada.
+  const [revisarInicial, setRevisarInicial] = useState<string | undefined>(undefined)
   const [contadores, setContadores] = useState({ revisar: 0, incidencias: 0 })
   const [cola, setCola] = useState<EstadoDeCola | null>(null)
 
@@ -113,9 +117,16 @@ export default function App() {
   } else if (anclaEditando) {
     contenido = <Editor ancla={anclaEditando} alVolver={() => setAnclaEditando(null)} />
   } else if (vista === "registro") {
-    // Analizada o no, de momento se abre la ficha: desde ella se llega a la
-    // revisión. «Por revisar» (Task 9) abrirá directamente la revisión.
-    contenido = <Registro alAbrir={(id) => setFichaAbierta({ id, leida: null })} />
+    contenido = (
+      <Registro
+        alAbrir={(id, analizada) => {
+          if (analizada) { setRevisarInicial(id); setVista("revisar") }
+          else setFichaAbierta({ id, leida: null })
+        }}
+      />
+    )
+  } else if (vista === "revisar") {
+    contenido = <PorRevisar key={revisarInicial ?? "lista"} inicial={revisarInicial} />
   } else if (vista === "incidencias") {
     contenido = <Incidencias alAbrirFicha={(id) => setFichaAbierta({ id, leida: null })} />
   } else if (vista === "alumnos") {
@@ -146,8 +157,8 @@ export default function App() {
       </div>
     )
   } else {
-    // Por revisar y Cola tienen pantalla propia en las tareas
-    // siguientes; mientras, la bandeja de siempre.
+    // «Cola de análisis»: la bandeja de siempre con la cola, hasta que se
+    // restilice en la tarea siguiente.
     contenido = entregas
   }
 
@@ -155,7 +166,7 @@ export default function App() {
     <div className="flex h-screen overflow-hidden bg-fondo">
       <BarraLateral
         vista={vista}
-        onCambiar={(nueva) => { setVista(nueva); cerrarTodo() }}
+        onCambiar={(nueva) => { setVista(nueva); setRevisarInicial(undefined); cerrarTodo() }}
         contadores={contadores}
         cola={cola}
       />

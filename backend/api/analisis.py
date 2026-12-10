@@ -258,6 +258,11 @@ class Revision(BaseModel):
     nota_final_docente: float | None = None
     motivo_modificacion_nota: str | None = None
     sintesis_provisional: str | None = None
+    # «Confirmar y siguiente» (2026-12-10): el docente da la corrección por
+    # cerrada y la entrega pasa a APROBADO, que el §16.1 define como
+    # «corrección cerrada por el profesor». Solo con este gesto expreso, y
+    # con el semáforo final ya elegido. No comunica nada al alumno.
+    cerrar: bool = False
 
 
 class EstadoDelMotor(BaseModel):
@@ -905,6 +910,14 @@ def revisar(
         "nota_final_docente": nota_final_docente,
         "motivo_modificacion_nota": motivo_modificacion_nota,
     })
+    if cuerpo.cerrar and semaforo_final_docente is None:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Para dar la revisión por cerrada elige antes el semáforo "
+                "final: es lo que confirmas tú al cerrar."
+            ),
+        )
     # Sustituye la corrección entera: mismo método que guarda un análisis,
     # mismo criterio de «la segunda sustituye a la primera». La devolución y
     # el aviso no cambian con la revisión -el docente decide sobre el
@@ -932,6 +945,8 @@ def revisar(
             status_code=400,
             detail=_mensaje_de_edicion_demasiado_larga(fallo),
         ) from fallo
+    if cuerpo.cerrar:
+        entrega = almacen.cambiar_estado(identificador, "APROBADO", None) or entrega
     return ResultadoAnalisis(
         entrega=entrega, informe=informe, devolucion=guardada.devolucion,
         motor=guardada.motor, aviso=guardada.aviso,

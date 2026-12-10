@@ -11,6 +11,8 @@ interface Props {
   valoracion: ValoracionVerificada
   estado: EstadoDeLaDecision
   alCambiar: (estado: EstadoDeLaDecision) => void
+  /** Pulsar la cita la enseña en el visor del PDF, si lo hay al lado. */
+  alSeleccionar?: (cita: string) => void
 }
 
 /**
@@ -23,7 +25,7 @@ interface Props {
  * P1 no es más urgente de pintar que una P3, es al docente a quien le toca
  * juzgar cuál lo es.
  */
-export function Observacion({ valoracion, estado, alCambiar }: Props) {
+export function Observacion({ valoracion, estado, alCambiar, alSeleccionar }: Props) {
   const editando = estado.decision === "EDITADA"
   const descartada = estado.decision === "DESCARTADA"
 
@@ -50,7 +52,13 @@ export function Observacion({ valoracion, estado, alCambiar }: Props) {
         </p>
       )}
 
-      <blockquote className="mt-2 max-w-lectura border-l-2 border-grisclaro pl-3 font-mono text-[12px] text-gris">
+      <blockquote
+        onClick={alSeleccionar ? () => alSeleccionar(valoracion.evidencia.cita) : undefined}
+        title={alSeleccionar ? "Ver en el PDF" : undefined}
+        className={`mt-2 max-w-lectura border-l-2 border-grisclaro pl-3 font-mono text-[12px] text-gris ${
+          alSeleccionar ? "cursor-pointer hover:border-indigo hover:text-indigo-fuerte" : ""
+        }`}
+      >
         «{valoracion.evidencia.cita}»
         <span className="block mt-1">{valoracion.evidencia.apartado}</span>
       </blockquote>

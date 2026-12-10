@@ -76,6 +76,14 @@ interface Props {
    */
   inicial: ResultadoAnalisis
   alVolver: () => void
+  /**
+   * Dentro de «Por revisar», al lado de la lista y del PDF: sin botón de
+   * volver, con la cita de cada observación enlazada al visor y con
+   * «Confirmar y siguiente», que guarda y da la corrección por cerrada.
+   */
+  incrustado?: boolean
+  alSeleccionarCita?: (cita: string) => void
+  alCerrada?: (resultado: ResultadoAnalisis) => void
 }
 
 const estadoDeSalida = (v: ValoracionVerificada): EstadoDeLaDecision => (
@@ -161,7 +169,9 @@ const estadoDeSalida = (v: ValoracionVerificada): EstadoDeLaDecision => (
  *   docente edita directamente, y por eso lleva su propio rótulo -«síntesis
  *   provisional para revisión docente»- en vez de darse por cerrada.
  */
-export function Revision({ id, inicial, alVolver }: Props) {
+export function Revision({
+  id, inicial, alVolver, incrustado = false, alSeleccionarCita, alCerrada,
+}: Props) {
   const [resultado, setResultado] = useState(inicial)
   const [estados, setEstados] = useState<Record<string, EstadoDeLaDecision>>(() => {
     const estadoInicial: Record<string, EstadoDeLaDecision> = {}
@@ -263,7 +273,7 @@ export function Revision({ id, inicial, alVolver }: Props) {
     ? Math.max(0, devolucion.acciones.length - prioridadesVivasConEvidencia.length)
     : 0
 
-  const guardar = async () => {
+  const guardar = async (cerrar = false) => {
     if (guardando) return
     setError(null)
 
@@ -292,6 +302,7 @@ export function Revision({ id, inicial, alVolver }: Props) {
         nota_final_docente: notaFinalNumero,
         motivo_modificacion_nota: motivoNota.trim() === "" ? null : motivoNota,
         sintesis_provisional: sintesis,
+        ...(cerrar ? { cerrar: true } : {}),
       })
       setResultado(revisado)
       // Lo que de verdad quedó guardado puede no ser exactamente lo que se
@@ -307,6 +318,7 @@ export function Revision({ id, inicial, alVolver }: Props) {
       setMotivoNota(revisado.informe.motivo_modificacion_nota ?? "")
       setSintesis(revisado.informe.sintesis_provisional)
       setGuardado(true)
+      if (cerrar) alCerrada?.(revisado)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -322,6 +334,7 @@ export function Revision({ id, inicial, alVolver }: Props) {
           valoracion={v}
           estado={estadoDe(v)}
           alCambiar={(estado) => cambiar(v, estado)}
+          alSeleccionar={alSeleccionarCita}
         />
       ))}
     </ul>
@@ -340,9 +353,11 @@ export function Revision({ id, inicial, alVolver }: Props) {
         </p>
       )}
 
-      <button onClick={alVolver} className="text-[13px] text-gris mb-8">
-        ← Volver
-      </button>
+      {!incrustado && (
+        <button onClick={alVolver} className="text-[13px] text-gris mb-8">
+          ← Volver
+        </button>
+      )}
 
       <h2 className="text-[19px] mb-1">
         {informe.identificacion.alumno} · {informe.identificacion.fase} · versión{" "}
@@ -763,9 +778,21 @@ export function Revision({ id, inicial, alVolver }: Props) {
         </p>
       )}
 
-      <div className="flex items-center gap-4 border-t border-grisclaro pt-6">
+      <div className={`flex items-center gap-4 border-t border-grisclaro pt-6 ${
+        incrustado ? "sticky bottom-0 bg-white pb-4" : ""
+      }`}>
+        {incrustado && (
+          <button
+            onClick={() => void guardar(true)}
+            disabled={guardando || semaforoFinal === null}
+            title={semaforoFinal === null ? "Elige antes el semáforo final" : undefined}
+            className="rounded-xl bg-indigo px-4 py-2 text-[13px] font-semibold text-white shadow-boton disabled:opacity-40"
+          >
+            Confirmar y siguiente
+          </button>
+        )}
         <button
-          onClick={guardar}
+          onClick={() => void guardar()}
           disabled={guardando}
           className="px-4 py-2 text-[13px] bg-tinta text-papel disabled:opacity-30"
         >
