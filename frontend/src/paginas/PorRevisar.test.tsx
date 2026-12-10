@@ -65,6 +65,7 @@ describe("PorRevisar", () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.mocked(api.registro).mockResolvedValue(REGISTRO)
+    vi.mocked(api.archivos).mockResolvedValue({ carpeta: "C:/CESUR/02_EXPEDIENTES_ALUMNOS/ALU-260001/02_ENTREGA_1", archivos: [] })
     vi.mocked(api.analisis).mockImplementation(async (id: string) =>
       id === "e-1" ? resultado("e-1", "ALU-260001") : resultado("e-2", "ALU-260002"))
   })

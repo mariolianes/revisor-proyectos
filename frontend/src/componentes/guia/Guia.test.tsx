@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 vi.mock("../../lib/api")
 
 import { api } from "../../lib/api"
+import { AvisoDeCierre } from "./AvisoDeCierre"
 import { CierreDeLaEntrega } from "./CierreDeLaEntrega"
 import { DondeEsta } from "./DondeEsta"
 
@@ -70,5 +71,24 @@ describe("CierreDeLaEntrega", () => {
 
     expect(await screen.findByText("Corrección cerrada y devuelta al alumno")).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Ya la he devuelto al alumno" })).not.toBeInTheDocument()
+  })
+})
+
+describe("AvisoDeCierre", () => {
+  const CIERRE = { id: "e-1", codigo: "ALU-260023", nombre: "Ana Ejemplo", devolucion: DEVOLUCION }
+
+  it("con expediente dice que está guardado en su carpeta", async () => {
+    vi.mocked(api.archivos).mockResolvedValue(ARCHIVOS)
+    render(<AvisoDeCierre cierre={CIERRE} alQuitar={vi.fn()} />)
+
+    expect(await screen.findByText(/guardados en su carpeta/)).toBeInTheDocument()
+  })
+
+  it("sin expediente no dice que esté en una carpeta", async () => {
+    vi.mocked(api.archivos).mockResolvedValue({ carpeta: null, archivos: [] })
+    render(<AvisoDeCierre cierre={CIERRE} alQuitar={vi.fn()} />)
+
+    expect(await screen.findByText(/no está archivada en el expediente/)).toBeInTheDocument()
+    expect(screen.queryByText(/guardados en su carpeta/)).not.toBeInTheDocument()
   })
 })

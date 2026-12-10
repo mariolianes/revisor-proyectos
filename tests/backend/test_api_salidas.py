@@ -220,3 +220,61 @@ def test_sin_expediente_no_hay_carpeta_que_abrir(tmp_path, escribir_pdf, criteri
 
     assert c.get(f"/api/entregas/{c.identificador}/archivos").json() == {"carpeta": None, "archivos": []}
     assert c.post(f"/api/entregas/{c.identificador}/abrir-carpeta").status_code == 404
+
+
+def _cerrar(c):
+    return c.post(f"/api/entregas/{c.identificador}/revision", json={
+        "decisiones": [], "semaforo_final_docente": "AMBAR", "cerrar": True,
+    })
+
+
+def test_una_devuelta_al_alumno_no_vuelve_atras(cliente):
+    """§16.1: COMUNICADO es el final. Volver a confirmar no la devuelve a
+    APROBADO ni escribe otro juego de versiones aprobadas."""
+    _analizar(cliente)
+    _cerrar(cliente)
+    cliente.post(f"/api/entregas/{cliente.identificador}/comunicada")
+
+    assert _cerrar(cliente).status_code == 409
+    assert _analizar(cliente).status_code == 409
+    estado = cliente.get(f"/api/entregas/{cliente.identificador}/analisis").json()["entrega"]["estado"]
+    assert estado == "COMUNICADO"
+    assert not list((cliente.raiz_expedientes / CARPETA).rglob("*_APROBADO_2.pdf"))
+
+
+def test_una_aprobada_no_se_vuelve_a_analizar(cliente):
+    """Reanalizar sustituiría la corrección que el docente ya aprobó."""
+    _analizar(cliente)
+    _cerrar(cliente)
+
+    r = _analizar(cliente)
+
+    assert r.status_code == 409
+    assert "cerrada" in r.json()["detail"]
+
+
+def test_una_aprobada_no_se_cambia_sin_volver_a_confirmar(cliente):
+    """Lo guardado y la versión aprobada de la carpeta no pueden divergir."""
+    _analizar(cliente)
+    _cerrar(cliente)
+
+    r = cliente.post(f"/api/entregas/{cliente.identificador}/revision",
+                     json={"decisiones": []})
+
+    assert r.status_code == 409
+
+
+def test_si_los_borradores_no_se_escriben_no_dice_que_existen(cliente, monkeypatch):
+    """§16.1: BORRADORES_GENERADOS es «existen las dos salidas». Si el PDF
+    no se ha podido generar, la entrega se queda en ANALIZADO y se avisa;
+    el análisis ya pagado no se pierde."""
+    def falla(**_):
+        raise RuntimeError("pymupdf se ha caído")
+    monkeypatch.setattr("backend.api.analisis.guardar_salidas", falla)
+
+    r = _analizar(cliente)
+
+    assert r.status_code == 200
+    assert r.json()["entrega"]["estado"] == "ANALIZADO"
+    assert "no se ha podido dejar el borrador" in r.json()["aviso"]
+    assert cliente.get(f"/api/entregas/{cliente.identificador}/analisis").status_code == 200

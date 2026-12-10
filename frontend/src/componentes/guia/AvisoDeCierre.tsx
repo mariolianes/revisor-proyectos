@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { api } from "../../lib/api"
 import { copiar, textoDeLaDevolucion } from "../../lib/devolucion"
@@ -22,6 +22,17 @@ export function AvisoDeCierre({ cierre, alQuitar }: { cierre: Cierre; alQuitar: 
   const [devuelta, setDevuelta] = useState(false)
   const [verArchivos, setVerArchivos] = useState(false)
   const [error, setError] = useState("")
+  // Se pregunta al servidor si de verdad hay carpeta: una entrega fuera del
+  // expediente se cierra igual, pero decir «guardado en su carpeta» sería falso.
+  const [enCarpeta, setEnCarpeta] = useState<boolean | null>(null)
+
+  useEffect(() => {
+    let vivo = true
+    api.archivos(cierre.id)
+      .then((a) => { if (vivo) setEnCarpeta(a.carpeta !== null) })
+      .catch(() => { if (vivo) setEnCarpeta(null) })
+    return () => { vivo = false }
+  }, [cierre.id])
 
   return (
     <section role="status" className="rounded-2xl border border-exito/30 bg-exito-suave p-4 text-sm shadow-tarjeta">
@@ -29,8 +40,9 @@ export function AvisoDeCierre({ cierre, alQuitar }: { cierre: Cierre; alQuitar: 
         <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-exito text-white">✓</span>
         <div className="flex-1 space-y-2">
           <p className="font-semibold text-slate-900">
-            Revisión de {cierre.nombre} ({cierre.codigo}) cerrada. El informe y la
-            devolución aprobados están guardados en su carpeta.
+            Revisión de {cierre.nombre} ({cierre.codigo}) cerrada.{" "}
+            {enCarpeta === true && "El informe y la devolución aprobados están guardados en su carpeta."}
+            {enCarpeta === false && "Esta entrega no está archivada en el expediente del alumno: el informe y la devolución aprobados quedan en el programa, no en una carpeta."}
           </p>
           <p className="text-slate-700">
             {devuelta

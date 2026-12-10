@@ -578,6 +578,9 @@ _QUE_DICE_LA_REGLA = {
 }
 
 
+_CERRADAS = ("APROBADO", "COMUNICADO")
+
+
 def _unir_avisos(*avisos: str | None) -> str | None:
     unidos = " ".join(a for a in avisos if a)
     return unidos or None
@@ -637,6 +640,12 @@ def analizar(
     # La marca ES la decisión pendiente: `elegir_version` la borra al
     # resolverla, así que no hace falta un segundo campo que diga si ya se
     # eligió. Ver `decisiones#7-versiones` y D-031.
+    if entrega.estado in _CERRADAS:
+        raise HTTPException(status_code=409, detail=(
+            "Esta corrección ya está cerrada: volver a analizarla sustituiría "
+            "lo que aprobaste. Si el alumno ha mandado una versión nueva, "
+            "déjala en la carpeta y entrará como otra entrega."
+        ))
     if entrega.marca_admision == CONFLICTO_DE_VERSION:
         raise HTTPException(status_code=409, detail=(
             f"Hay más de una versión de la {entrega.fase} de este alumno y "
@@ -711,7 +720,7 @@ def analizar(
             )
             return resultado.model_copy(update={"aviso": _unir_avisos(
                 resultado.aviso,
-                _salidas_del_analisis(peticion, resultado.entrega, resultado.informe, None),
+                _salidas_del_analisis(peticion, resultado.entrega, resultado.informe, None)[1],
             )})
         except ErrorDelProveedor as fallo:
             raise HTTPException(
@@ -733,33 +742,36 @@ def analizar(
         correccion.motor, correccion.aviso_privacidad or None,
     )
     entrega_final = correccion.entrega
-    if guardada is not None:
-        # §16.1: BORRADORES_GENERADOS, «existen las dos salidas internas».
+    # Primero los PDF y después el estado: BORRADORES_GENERADOS (§16.1) es
+    # «existen las dos salidas internas», y no se anuncia lo que no existe.
+    escritas, aviso_de_salidas = _salidas_del_analisis(
+        peticion, entrega_final, correccion.informe, guardada,
+    )
+    if guardada is not None and escritas:
         entrega_final = almacen.cambiar_estado(
             identificador, "BORRADORES_GENERADOS", None,
         ) or entrega_final
-    resultado = ResultadoAnalisis(
+    return ResultadoAnalisis(
         entrega=entrega_final, informe=correccion.informe,
         devolucion=guardada, motor=correccion.motor,
-        aviso=_unir_avisos(
-            aviso_al_guardar,
-            _salidas_del_analisis(peticion, entrega_final, correccion.informe, guardada),
-        ),
+        aviso=_unir_avisos(aviso_al_guardar, aviso_de_salidas),
     )
-    return resultado
 
 
-def _salidas_del_analisis(peticion, entrega, informe, devolucion) -> str | None:
-    """Los borradores al expediente. Un fallo de disco no tira un análisis
-    ya pagado y guardado: se dice y se sigue."""
+def _salidas_del_analisis(peticion, entrega, informe, devolucion) -> tuple[bool, str | None]:
+    """Los borradores al expediente: si han quedado escritos, y el aviso.
+
+    Un fallo -de disco o al componer el PDF- no tira un análisis ya pagado
+    y guardado: se dice y se sigue, sin dar los borradores por generados.
+    """
     try:
         aviso = _guardar_en_expediente(peticion, entrega, informe, devolucion, aprobadas=False)
         # Sin expediente, al analizar no se avisa: el borrador queda en el
         # programa y lo que el maestro pide guardar -la versión aprobada- se
         # avisa al cerrar.
-        return None if aviso == _SIN_EXPEDIENTE else aviso
-    except OSError as fallo:
-        return (
+        return True, (None if aviso == _SIN_EXPEDIENTE else aviso)
+    except Exception as fallo:  # noqa: BLE001 - cualquier fallo se cuenta, no tumba el análisis
+        return False, (
             "El análisis está guardado, pero no se ha podido dejar el borrador "
             f"en la carpeta del alumno: {fallo}"
         )
@@ -823,6 +835,19 @@ def revisar(
     entrega = almacen.por_id(identificador)
     if entrega is None:
         raise HTTPException(status_code=404, detail="No existe esa entrega.")
+    # §16.1: COMUNICADO es el final del recorrido. Una APROBADO solo se toca
+    # volviendo a confirmar -así lo guardado y la versión aprobada de la
+    # carpeta no divergen-; confirmarla otra vez deja otra versión aprobada
+    # al lado, sin pisar la anterior (decisiones#8).
+    if entrega.estado == "COMUNICADO":
+        raise HTTPException(status_code=409, detail=(
+            "Esta corrección ya está cerrada y devuelta al alumno: no se cambia."
+        ))
+    if entrega.estado == "APROBADO" and not cuerpo.cerrar:
+        raise HTTPException(status_code=409, detail=(
+            "Esta corrección ya está cerrada. Si quieres cambiarla, hazlo y "
+            "pulsa «Confirmar»: se guardará otra versión aprobada junto a la anterior."
+        ))
 
     por_dimension = {d.dimension: d for d in cuerpo.decisiones}
     for d in cuerpo.decisiones:
