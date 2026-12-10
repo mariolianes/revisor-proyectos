@@ -570,3 +570,62 @@ export interface EstadoDeCola {
   total: number
   resultados: ResultadoEnCola[]
 }
+
+// --- «Soltar y revisar» (`backend/api/registro.py`) -----------------------
+
+export type Fase = "E1" | "E2" | "E3" | "FINAL"
+
+export interface EstadoEnFase {
+  entrega_id: string
+  estado: string
+  semaforo_propuesto: string | null
+  semaforo_final: string | null
+  version: number
+  en_cola: boolean
+}
+
+export interface FilaDeRegistro {
+  student_id: string
+  // Del listado local del equipo del docente; "" si no está.
+  nombre: string
+  ccaa: string
+  centro: string
+  ciclo: string
+  fases: Record<Fase, EstadoEnFase | null>
+}
+
+export interface Registro {
+  filas: FilaDeRegistro[]
+  resumen: {
+    analizandose: string | null
+    total_cola: number
+    por_revisar: number
+    incidencias: number
+    revisadas: number
+    sin_entregar: number
+  }
+  avance: { ccaa: string; hechas: number; total: number }[]
+}
+
+export type TipoDeIncidencia =
+  | "sin_identificar" | "no_admisible" | "conflicto_version"
+  | "analisis_fallido" | "bloqueada"
+
+export interface Incidencia {
+  huella: string | null
+  relativa: string
+  comunidad: string
+  fase: string
+  motivo: string
+  tipo: TipoDeIncidencia
+  entrega_id: string | null
+  codigo_propuesto: string | null
+  ciclo_propuesto: string | null
+  version_propuesta: number | null
+}
+
+export interface EstadoDelVigilante {
+  activo: boolean
+  automatico: boolean
+  ultima_pasada: string | null
+}

@@ -191,3 +191,27 @@ describe("App", () => {
     expect(api.analizar).not.toHaveBeenCalled()
   })
 })
+
+describe("App · marco", () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(api.entorno).mockResolvedValue(ENTORNO)
+    vi.mocked(api.entregas).mockResolvedValue([])
+    vi.mocked(api.archivosPendientes).mockResolvedValue([])
+    vi.mocked(api.registro).mockResolvedValue({
+      filas: [],
+      resumen: { analizandose: null, total_cola: 0, por_revisar: 38, incidencias: 4, revisadas: 0, sin_entregar: 0 },
+      avance: [],
+    })
+  })
+
+  it("arranca en Registro y pinta los contadores", async () => {
+    render(<App />)
+
+    expect(screen.getByRole("button", { name: /registro/i })).toHaveAttribute("aria-current", "page")
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /por revisar/i })).toHaveTextContent("38"),
+    )
+    expect(screen.getByRole("button", { name: /incidencias/i })).toHaveTextContent("4")
+  })
+})

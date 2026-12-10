@@ -3,6 +3,7 @@ import type {
   Entorno, EstadoGobernanza, FichaDeLectura, Pendiente, PeticionRevision,
   Propuesta, ResultadoAnalisis, Resultado, Seccion, CriterioDerivado,
   ListadoDisponible, ResultadoDeImportacion, InformeCentro, EstadoDeCola,
+  Registro, Incidencia, EstadoDelVigilante,
 } from "./tipos"
 
 const BASE = "/api"
@@ -37,6 +38,7 @@ async function pedir<T>(ruta: string, opciones?: RequestInit): Promise<T> {
     error.estado = respuesta.status
     throw error
   }
+  if (respuesta.status === 204) return undefined as T
   return respuesta.json() as Promise<T>
 }
 
@@ -159,4 +161,16 @@ export const api = {
       body: JSON.stringify({ confirmo_datos_reales: confirmoDatosReales }),
     }),
   pararCola: () => pedir<EstadoDeCola>("/cola/parar", { method: "POST" }),
+
+  // «Soltar y revisar» (`backend/api/registro.py`): todo el alumnado con su
+  // estado por fase, lo que el vigilante no ha podido resolver solo y si
+  // está en marcha.
+  registro: (fase = "E1") => pedir<Registro>(`/registro?fase=${encodeURIComponent(fase)}`),
+  incidencias: () => pedir<Incidencia[]>("/incidencias"),
+  descartarIncidencia: (huella: string) =>
+    pedir<void>("/incidencias/descartar", {
+      method: "POST", body: JSON.stringify({ huella }),
+    }),
+  vigilante: () => pedir<EstadoDelVigilante>("/vigilante"),
+  urlDocumento: (id: string) => `${BASE}/entregas/${encodeURIComponent(id)}/documento`,
 }

@@ -8,7 +8,7 @@
   }
 
   body {
-    @apply bg-papel text-tinta font-base antialiased;
+    @apply bg-fondo text-slate-800 font-base antialiased;
   }
 
   /* Rejilla estricta: todo se alinea a una columna de 8px. */
