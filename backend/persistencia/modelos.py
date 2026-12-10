@@ -473,6 +473,15 @@ class Almacen(Protocol):
         """
         ...
 
+    def actualizar_nombre_archivo(self, entrega_id: str, nombre: str) -> None:
+        """Cambia la ruta guardada de la entrega (y en su auditoría).
+        Solo para `tools/migrar_nombres_de_archivo.py`."""
+        ...
+
+    def reescribir_archivo_del_informe(self, entrega_id: str, nombre: str) -> None:
+        """Cambia `identificacion.archivo` del informe guardado."""
+        ...
+
     def listar_semaforos(self) -> list[SemaforoDeEntrega]:
         """El semáforo propuesto y el confirmado por el docente de cada
         entrega con corrección guardada, sin el resto de `Correccion`.

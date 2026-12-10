@@ -676,6 +676,44 @@ class AlmacenSupabase:
         except Exception:
             pass
 
+    def actualizar_nombre_archivo(self, entrega_id: str, nombre: str) -> None:
+        """La entrega y sus líneas de auditoría pasan a apuntar a `nombre`.
+
+        Solo para `tools/migrar_nombres_de_archivo.py`: saca de la base de
+        datos el nombre de archivo que puso el alumno. En el registro de
+        auditoría solo cambia `detalle.nombre_archivo`; la huella, que es lo
+        que identifica el archivo (§19.1), no se toca.
+        """
+        if not _es_uuid(entrega_id):
+            return
+        self._pedir(
+            "PATCH", "entrega", parametros={"id": f"eq.{entrega_id}"},
+            json={"nombre_archivo": nombre},
+        )
+        lineas = self._pedir("GET", "registro", parametros={
+            "entidad_id": f"eq.{entrega_id}", "select": "*",
+        })
+        for linea in lineas:
+            detalle = linea.get("detalle") or {}
+            if "nombre_archivo" in detalle and detalle["nombre_archivo"] != nombre:
+                self._pedir(
+                    "PATCH", "registro", parametros={"id": f"eq.{linea['id']}"},
+                    json={"detalle": {**detalle, "nombre_archivo": nombre}},
+                )
+
+    def reescribir_archivo_del_informe(self, entrega_id: str, nombre: str) -> None:
+        if not _es_uuid(entrega_id):
+            return
+        fila = self._uno("correccion", entrega_id=f"eq.{entrega_id}")
+        if fila is None:
+            return
+        informe = dict(fila["informe"])
+        informe["identificacion"] = {**informe.get("identificacion", {}), "archivo": nombre}
+        self._pedir(
+            "PATCH", "correccion", parametros={"id": f"eq.{fila['id']}"},
+            json={"informe": informe},
+        )
+
     def listar_registro(self) -> list[Anotacion]:
         filas = self._pedir("GET", "registro", parametros={
             "select": "*", "order": "ocurrido_en.asc",

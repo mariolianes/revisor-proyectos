@@ -84,6 +84,17 @@ if __name__ == "__main__":
     # del docente NO se lee de aquí: ver `backend/empaquetado.py`.
     raiz = raiz_de_recursos()
 
+    # `RevisorDeProyectos.exe --migrar-nombres [--confirmo]`: limpieza de una
+    # sola vez, sin servidor. Ver `tools/migrar_nombres_de_archivo.py`.
+    if "--migrar-nombres" in sys.argv:
+        from tools.migrar_nombres_de_archivo import main as migrar_nombres
+
+        codigo = migrar_nombres(sys.argv[1:])
+        if sys.stdin is not None and sys.stdin.isatty():
+            input("
+Pulsa Intro para cerrar.")
+        sys.exit(codigo)
+
     # El sondeo del hilo no sabe distinguir «ya escucha el editor» de «ya
     # escuchaba otra cosa»: si se arrancara sobre un puerto ocupado, el
     # navegador se abriría contra el servicio equivocado. Eso sigue sin

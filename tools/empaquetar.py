@@ -48,7 +48,12 @@ RECURSOS = [
 # PyInstaller no ve lo que se importa dentro de una función o por nombre.
 # Estos tres se cargan así, y sin declararlos el ejecutable arranca y falla
 # al primer análisis, que es el peor momento para descubrirlo.
-OCULTOS = ["uvicorn.logging", "uvicorn.protocols.http.h11_impl", "encodings.idna"]
+# `tools.migrar_nombres_de_archivo`: el exe la ejecuta con
+# `--migrar-nombres` (el docente no tiene Python).
+OCULTOS = [
+    "uvicorn.logging", "uvicorn.protocols.http.h11_impl", "encodings.idna",
+    "tools.migrar_nombres_de_archivo",
+]
 
 
 def paso(texto: str) -> None:

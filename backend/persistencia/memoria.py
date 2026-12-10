@@ -246,6 +246,33 @@ class AlmacenEnMemoria:
     def correccion_de(self, entrega_id: str) -> Correccion | None:
         return self._correcciones.get(entrega_id)
 
+    def actualizar_nombre_archivo(self, entrega_id: str, nombre: str) -> None:
+        """La entrega y su línea de auditoría pasan a apuntar a `nombre`.
+
+        Solo para `tools/migrar_nombres_de_archivo.py`: saca de lo guardado
+        el nombre de archivo que puso el alumno.
+        """
+        entrega = self._entregas.get(entrega_id)
+        if entrega is None:
+            return
+        anterior = entrega.nombre_archivo
+        self._entregas[entrega_id] = entrega.model_copy(update={"nombre_archivo": nombre})
+        self._registro = [
+            a.model_copy(update={"detalle": {**a.detalle, "nombre_archivo": nombre}})
+            if a.entidad_id == entrega_id and a.detalle.get("nombre_archivo") == anterior
+            else a
+            for a in self._registro
+        ]
+
+    def reescribir_archivo_del_informe(self, entrega_id: str, nombre: str) -> None:
+        correccion = self._correcciones.get(entrega_id)
+        if correccion is None:
+            return
+        informe = correccion.informe.model_copy(update={
+            "identificacion": {**correccion.informe.identificacion, "archivo": nombre},
+        })
+        self._correcciones[entrega_id] = correccion.model_copy(update={"informe": informe})
+
     def anotar(self, anotacion: Anotacion) -> None:
         self._registro.append(anotacion)
 
