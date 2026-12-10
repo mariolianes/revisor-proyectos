@@ -12,6 +12,7 @@ import { Editor } from "./paginas/Editor"
 import { Entregas } from "./paginas/Entregas"
 import { Estado } from "./paginas/Estado"
 import { Ficha } from "./paginas/Ficha"
+import { Incidencias } from "./paginas/Incidencias"
 import { Informes } from "./paginas/Informes"
 import { Pendientes } from "./paginas/Pendientes"
 import { Registro } from "./paginas/Registro"
@@ -115,6 +116,8 @@ export default function App() {
     // Analizada o no, de momento se abre la ficha: desde ella se llega a la
     // revisión. «Por revisar» (Task 9) abrirá directamente la revisión.
     contenido = <Registro alAbrir={(id) => setFichaAbierta({ id, leida: null })} />
+  } else if (vista === "incidencias") {
+    contenido = <Incidencias alAbrirFicha={(id) => setFichaAbierta({ id, leida: null })} />
   } else if (vista === "alumnos") {
     contenido = <Alumnos />
   } else if (vista === "informes") {
@@ -143,7 +146,7 @@ export default function App() {
       </div>
     )
   } else {
-    // Por revisar, Incidencias y Cola tienen pantalla propia en las tareas
+    // Por revisar y Cola tienen pantalla propia en las tareas
     // siguientes; mientras, la bandeja de siempre.
     contenido = entregas
   }
