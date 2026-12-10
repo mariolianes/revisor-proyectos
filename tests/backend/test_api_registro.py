@@ -139,3 +139,33 @@ def test_el_estado_del_vigilante(m):
     datos = m.cliente.get("/api/vigilante").json()
 
     assert datos == {"activo": False, "automatico": True, "ultima_pasada": None}
+
+
+def test_un_analisis_fallido_sale_en_incidencias(m):
+    from backend.api.cola import ResultadoEnCola, _cola
+
+    identificador = m.entrega(m.alumno())
+    cola = _cola(m.app)
+    cola.resultados = [ResultadoEnCola(
+        id=identificador, codigo_alumno="ALU-260001", fase="E1",
+        correcto=False, mensaje="El motor no ha respondido.",
+    )]
+
+    (incidencia,) = m.cliente.get("/api/incidencias").json()
+
+    assert incidencia["tipo"] == "analisis_fallido"
+    assert incidencia["entrega_id"] == identificador
+    assert "no ha respondido" in incidencia["motivo"]
+    assert m.cliente.get("/api/registro?fase=E1").json()["resumen"]["incidencias"] == 1
+
+
+def test_un_fallo_ya_resuelto_no_sale(m):
+    from backend.api.cola import ResultadoEnCola, _cola
+
+    identificador = m.entrega(m.alumno(), "ANALIZADO")
+    _cola(m.app).resultados = [ResultadoEnCola(
+        id=identificador, codigo_alumno="ALU-260001", fase="E1",
+        correcto=False, mensaje="fallo viejo",
+    )]
+
+    assert m.cliente.get("/api/incidencias").json() == []

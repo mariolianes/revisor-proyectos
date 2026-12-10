@@ -71,8 +71,34 @@ class Descarte(BaseModel):
 
 
 def _incidencias(peticion: Request) -> list[Incidencia]:
-    vigilante = getattr(peticion.app.state, "vigilante", None)
-    return vigilante.incidencias() if vigilante is not None else []
+    """Lo del vigilante y, además, los análisis que fallaron en la cola.
+
+    Un fallo deja de ser incidencia en cuanto la entrega sale de RECIBIDO
+    (se reintentó y salió bien, o se cerró): la cola recuerda el resultado,
+    pero ya no hay nada que decidir.
+    """
+    estado_app = peticion.app.state
+    vigilante = getattr(estado_app, "vigilante", None)
+    lista = vigilante.incidencias() if vigilante is not None else []
+    cola = getattr(estado_app, "cola_analisis", None)
+    if cola is None:
+        return lista
+    with cola.candado:
+        fallidos = [r for r in cola.resultados if not r.correcto]
+    vistos: set[str] = set()
+    for r in fallidos:
+        if r.id in vistos:
+            continue
+        vistos.add(r.id)
+        entrega = estado_app.almacen.por_id(r.id)
+        if entrega is None or entrega.estado != "RECIBIDO":
+            continue
+        lista.append(Incidencia(
+            huella=None, relativa=entrega.nombre_archivo, comunidad="",
+            fase=entrega.fase, tipo="analisis_fallido", entrega_id=entrega.id,
+            motivo=f"{entrega.codigo_alumno}: el análisis no ha terminado. {r.mensaje}",
+        ))
+    return lista
 
 
 @router.get("/registro")
