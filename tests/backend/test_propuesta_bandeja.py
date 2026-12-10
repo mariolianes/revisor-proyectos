@@ -80,3 +80,23 @@ def test_archivar_copia_renombrada_sin_tocar_el_original(tmp_path):
     assert destino is not None and destino.endswith("ALU-260001_E1_v01.pdf")
     assert (expedientes / destino).read_bytes() == b"contenido"
     assert origen.exists()
+
+
+def test_un_docx_se_identifica_por_su_portada(tmp_path):
+    """El nombre del archivo solo trae «apellido nombre»: la portada confirma."""
+    import zipfile
+
+    cfg = cargar_estructura(RAIZ)
+    relativa = "AND_ANDALUCIA/E01/PENDIENTES/Modelo Luis_ proyecto _Entrega1.docx"
+    visto = _visto(tmp_path, relativa)
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        "<w:body><w:p><w:r><w:t>Luis Modelo Ficticio</w:t></w:r></w:p></w:body></w:document>"
+    )
+    with zipfile.ZipFile(visto.ruta, "w") as z:
+        z.writestr("word/document.xml", xml)
+
+    propuesta = proponer(visto, cfg=cfg, alumnos=ALUMNOS, nombres=NOMBRES, entregas=[]).propuesta
+
+    assert propuesta.codigo_alumno == "ALU-260002"

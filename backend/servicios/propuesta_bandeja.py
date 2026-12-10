@@ -83,7 +83,7 @@ def proponer(
     ]
 
     nombre_de_portada = None
-    if visto.ruta.suffix.lower() == ".pdf":
+    if visto.ruta.suffix.lower() in (".pdf", ".docx"):
         try:
             nombre_de_portada = nombre_confirmado_por_la_portada(
                 texto_de_la_portada(visto.ruta), candidatos
