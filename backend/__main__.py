@@ -91,8 +91,7 @@ if __name__ == "__main__":
 
         codigo = migrar_nombres(sys.argv[1:])
         if sys.stdin is not None and sys.stdin.isatty():
-            input("
-Pulsa Intro para cerrar.")
+            input("\nPulsa Intro para cerrar.")
         sys.exit(codigo)
 
     # El sondeo del hilo no sabe distinguir «ya escucha el editor» de «ya
