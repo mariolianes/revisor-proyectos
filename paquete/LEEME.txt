@@ -68,7 +68,7 @@ Arriba del Registro, "Siguiente paso" dice siempre que toca ahora y lleva
 alli con un boton.
 
 Donde queda cada cosa. En la carpeta de cada entrega del alumno, por ejemplo
-CESUR_2026-2027_EXPEDIENTES_ALUMNOS\ALU-260001_ENTREGA_1\ :
+CESUR_2026-2027\02_EXPEDIENTES_ALUMNOS\ALU-260001\02_ENTREGA_1\ :
   00_ORIGINAL          el trabajo del alumno (y su Word, si llego en Word)
   02_INFORME_INTERNO   ..._INFORME_INTERNO.pdf           al analizar
                        ..._INFORME_INTERNO_APROBADO.pdf  al confirmar tu revision
