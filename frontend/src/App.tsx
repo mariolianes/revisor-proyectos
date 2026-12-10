@@ -34,8 +34,16 @@ const TITULO: Record<Vista, string> = {
 // las bandejas cada 10 s; más a menudo no enseñaría nada nuevo.
 const REFRESCO_MS = 5000
 
+const CLAVE_MENU = "revisor.menu-plegado"
+
+function leerMenuPlegado(): boolean {
+  try { return localStorage.getItem(CLAVE_MENU) === "si" } catch { return false }
+}
+
 export default function App() {
   const [vista, setVista] = useState<Vista>("registro")
+  // Se recuerda entre sesiones: quien lo pliega para ver el PDF lo quiere así.
+  const [menuPlegado, setMenuPlegado] = useState(() => leerMenuPlegado())
   const [anclaEditando, setAnclaEditando] = useState<string | null>(null)
   // Dentro de «Criterios»: los documentos normativos o lo pendiente.
   const [criterios, setCriterios] = useState<"documentos" | "pendientes">("documentos")
@@ -169,6 +177,12 @@ export default function App() {
         onCambiar={(nueva) => { setVista(nueva); setRevisarInicial(undefined); cerrarTodo() }}
         contadores={contadores}
         cola={cola}
+        plegada={menuPlegado}
+        onPlegar={() => {
+          const nuevo = !menuPlegado
+          setMenuPlegado(nuevo)
+          try { localStorage.setItem(CLAVE_MENU, nuevo ? "si" : "no") } catch { /* sin almacenamiento: no se recuerda */ }
+        }}
       />
       <main className="min-w-0 flex-1 overflow-y-auto px-8 py-6">
         <h1 className="mb-5 font-titulo text-xl font-extrabold text-slate-900">

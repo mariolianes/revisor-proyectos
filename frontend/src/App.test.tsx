@@ -81,4 +81,16 @@ describe("App", () => {
 
     await waitFor(() => expect(api.ficha).toHaveBeenCalledWith("e-2"))
   })
+
+  it("el menú plegado se recuerda al volver a abrir", async () => {
+    localStorage.removeItem("revisor.menu-plegado")
+    const { unmount } = render(<App />)
+    await userEvent.click(await screen.findByRole("button", { name: "Ocultar el menú" }))
+    expect(localStorage.getItem("revisor.menu-plegado")).toBe("si")
+    unmount()
+
+    render(<App />)
+    expect(await screen.findByRole("button", { name: "Mostrar el menú" })).toBeInTheDocument()
+    localStorage.removeItem("revisor.menu-plegado")
+  })
 })

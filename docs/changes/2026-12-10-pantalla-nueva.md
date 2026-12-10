@@ -9,6 +9,11 @@ Alumnos, Informes por centro, Criterios y Estado. Estilo «claro vibrante»,
 tipografías empaquetadas, sin recursos de red. Desaparece la pantalla
 «Entregas»: su bandeja manual queda en Incidencias.
 
+El menú lateral se pliega a una tira de iconos («Ocultar menú») y el programa
+lo recuerda. El PDF se pinta al ancho de su columna, de modo que la página se
+ve entera y crece al plegar el menú o al ampliar el visor; al pulsar una cita,
+el visor baja hasta el resaltado.
+
 Los DOCX, que el docente admite desde decisiones#5, se convierten a PDF con
 el Word del propio equipo al registrarlos; se archivan los dos en el
 expediente y se analiza el PDF. La portada de un DOCX, para confirmar el

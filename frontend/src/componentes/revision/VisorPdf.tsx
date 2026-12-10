@@ -3,6 +3,7 @@ import trabajador from "pdfjs-dist/build/pdf.worker.min.mjs?url"
 import { useEffect, useRef, useState } from "react"
 
 import { buscarCita, normalizarTexto } from "../../lib/buscarCita"
+import { escalaParaAncho } from "../../lib/escalaPdf"
 import type { CitaEncontrada } from "../../lib/buscarCita"
 
 // El trabajador va empaquetado con el programa: sin red, sin CDN.
@@ -50,7 +51,19 @@ export function VisorPdf({
   const [tamano, setTamano] = useState({ ancho: 0, alto: 0 })
   const [error, setError] = useState("")
   const lienzo = useRef<HTMLCanvasElement>(null)
-  const escala = ampliado ? 1.5 : 1.1
+  const marco = useRef<HTMLDivElement>(null)
+  // El ancho útil de la columna: la página se pinta para llenarlo.
+  const [anchoDisponible, setAnchoDisponible] = useState(0)
+
+  useEffect(() => {
+    const elemento = marco.current
+    if (!elemento || typeof ResizeObserver === "undefined") return
+    const medir = () => setAnchoDisponible(Math.floor(elemento.clientWidth - 24))  // p-3 a cada lado
+    medir()
+    const observador = new ResizeObserver(medir)
+    observador.observe(elemento)
+    return () => observador.disconnect()
+  }, [])
 
   useEffect(() => {
     let vivo = true
@@ -86,6 +99,7 @@ export function VisorPdf({
     let vivo = true
     ;(async () => {
       const p = await documento.getPage(paginaActual)
+      const escala = escalaParaAncho(anchoDisponible, p.getViewport({ scale: 1 }).width)
       const vista = p.getViewport({ scale: escala })
       setTamano({ ancho: vista.width, alto: vista.height })
       const contexto = lienzo.current?.getContext?.("2d") ?? null
@@ -118,7 +132,15 @@ export function VisorPdf({
       setCajas(nuevas)
     })().catch(() => {})
     return () => { vivo = false }
-  }, [documento, paginaActual, escala, resaltado, textos])
+  }, [documento, paginaActual, anchoDisponible, resaltado, textos])
+
+  // Con la cita resaltada, el visor baja hasta ella.
+  useEffect(() => {
+    const primera = cajas[0]
+    const elemento = marco.current
+    if (!primera || !elemento || typeof elemento.scrollTo !== "function") return
+    elemento.scrollTo({ top: Math.max(0, primera.arriba - 80), behavior: "smooth" })
+  }, [cajas])
 
   if (error) return <p className="p-4 text-sm text-peligro-fuerte">{error}</p>
 
@@ -136,7 +158,7 @@ export function VisorPdf({
       {noEncontrada && (
         <p className="bg-aviso-suave px-3 py-1.5 text-xs text-aviso-fuerte">No se ha localizado esta cita en el visor</p>
       )}
-      <div className="flex-1 overflow-auto bg-slate-100 p-3">
+      <div ref={marco} className="flex-1 overflow-auto bg-slate-100 p-3">
         <div className="relative mx-auto bg-white shadow" style={{ width: tamano.ancho || undefined, height: tamano.alto || undefined }}>
           <canvas ref={lienzo} />
           {cajas.map((c, i) => (

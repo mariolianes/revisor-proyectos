@@ -16,7 +16,7 @@ describe("BarraLateral", () => {
   it("tiene las ocho entradas", () => {
     render(<BarraLateral vista="registro" onCambiar={() => {}} contadores={{ revisar: 0, incidencias: 0 }} cola={null} />)
 
-    expect(screen.getAllByRole("button")).toHaveLength(8)
+    expect(screen.getAllByRole("button")).toHaveLength(8)  // sin onPlegar, sin botón de plegar
     expect(screen.getByRole("button", { name: /registro/i })).toHaveAttribute("aria-current", "page")
   })
 
@@ -40,5 +40,24 @@ describe("BarraLateral", () => {
     await userEvent.click(screen.getByRole("button", { name: /criterios/i }))
 
     expect(onCambiar).toHaveBeenCalledWith("criterios")
+  })
+
+  it("plegada deja solo los iconos, con el nombre al pasar por encima", () => {
+    render(<BarraLateral vista="registro" onCambiar={() => {}} contadores={{ revisar: 3, incidencias: 0 }} cola={null} plegada onPlegar={() => {}} />)
+
+    expect(screen.queryByText("Informes por centro")).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /informes por centro/i })).toHaveAttribute("title", "Informes por centro")
+    expect(screen.getByRole("button", { name: /por revisar/i })).toHaveTextContent("3")
+  })
+
+  it("el botón de plegar avisa y dice qué hará", async () => {
+    const onPlegar = vi.fn()
+    const { rerender } = render(<BarraLateral vista="registro" onCambiar={() => {}} contadores={{ revisar: 0, incidencias: 0 }} cola={null} plegada={false} onPlegar={onPlegar} />)
+
+    await userEvent.click(screen.getByRole("button", { name: "Ocultar el menú" }))
+    expect(onPlegar).toHaveBeenCalledOnce()
+
+    rerender(<BarraLateral vista="registro" onCambiar={() => {}} contadores={{ revisar: 0, incidencias: 0 }} cola={null} plegada onPlegar={onPlegar} />)
+    expect(screen.getByRole("button", { name: "Mostrar el menú" })).toBeInTheDocument()
   })
 })
