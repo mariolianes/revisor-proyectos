@@ -86,9 +86,15 @@ def leer(
     version_criterios: str,
     almacen: Almacen,
     entrega: EntregaRegistrada,
+    *,
+    raiz_expedientes: Path | None = None,
 ) -> FichaDeLectura:
-    """Mide la entrega, la contrasta con los criterios y la compara."""
-    ruta = localizar(carpeta, entrega.nombre_archivo)
+    """Mide la entrega, la contrasta con los criterios y la compara.
+
+    `raiz_expedientes` hace falta para las entregas que apuntan a su copia
+    del expediente (ver `backend/servicios/registro_entregas.py`).
+    """
+    ruta = localizar(carpeta, entrega.nombre_archivo, raiz_expedientes)
     if ruta is None:
         return _bloquear(
             almacen, entrega,
@@ -114,7 +120,7 @@ def leer(
     if anterior is None:
         return ficha
 
-    ruta_anterior = localizar(carpeta, anterior.nombre_archivo)
+    ruta_anterior = localizar(carpeta, anterior.nombre_archivo, raiz_expedientes)
     if ruta_anterior is None:
         ficha.aviso = (
             f"No se ha comparado con la entrega anterior: el archivo "
@@ -174,8 +180,19 @@ def leer(
     return ficha
 
 
-def localizar(carpeta: Path, nombre: str) -> Path | None:
+PREFIJO_EXPEDIENTES = "02_EXPEDIENTES_ALUMNOS/"
+
+
+def localizar(
+    carpeta: Path, nombre: str, raiz_expedientes: Path | None = None
+) -> Path | None:
     """Localiza el archivo por su ruta relativa a la carpeta de entregas.
+
+    Una entrega registrada desde el 2026-12-10 apunta a su copia del
+    expediente (`02_EXPEDIENTES_ALUMNOS/…`), relativa a la raíz de
+    expedientes y no a la carpeta de entregas: esa se resuelve contra
+    `raiz_expedientes`, sin respaldo, porque el nombre de esa copia lo pone
+    el sistema y no se mueve.
 
     `mirar` (Task 9) ya entrega esa ruta relativa -incluida la subcarpeta
     del alumno cuando la hay-, así que localizar es sencillamente unir la
@@ -184,6 +201,11 @@ def localizar(carpeta: Path, nombre: str) -> Path | None:
     como pendiente- se cae al respaldo: buscarlo en todo el árbol por su
     nombre de archivo, sin la ruta.
     """
+    if nombre.startswith(PREFIJO_EXPEDIENTES):
+        if raiz_expedientes is None:
+            return None
+        copia = raiz_expedientes / nombre
+        return copia if copia.is_file() else None
     directa = carpeta / nombre
     if directa.is_file():
         return directa

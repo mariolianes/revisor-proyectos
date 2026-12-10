@@ -296,6 +296,8 @@ def analizar_entrega(
     proveedor: ProveedorAnalisis,
     entrega: EntregaRegistrada,
     listado: ListadoLocal | None = None,
+    *,
+    raiz_expedientes: Path | None = None,
 ) -> Correccion:
     """Lee, minimiza, analiza, verifica, compone y guarda.
 
@@ -313,7 +315,10 @@ def analizar_entrega(
     ni sustituir; el resto de la minimización (DNI, correo, teléfono) sigue
     aplicándose igual, porque no depende del listado.
     """
-    ficha = leer(raiz, carpeta, version, almacen, entrega)
+    ficha = leer(
+        raiz, carpeta, version, almacen, entrega,
+        raiz_expedientes=raiz_expedientes,
+    )
     if ficha.medidas is None:
         raise PdfIlegible(
             ficha.entrega.motivo_bloqueo or "No se ha podido leer el archivo."

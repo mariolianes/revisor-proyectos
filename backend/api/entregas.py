@@ -11,17 +11,16 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from backend.configuracion import Configuracion
-from backend.extraccion import medir
 from backend.extraccion.lectura import PdfIlegible
 from backend.persistencia.modelos import (
     ESTADOS,
     Almacen,
-    EntregaNueva,
     EntregaRegistrada,
 )
 from backend.servicios.lectura_objetiva import FichaDeLectura, leer, localizar
 from backend.expedientes.estructura import cargar_estructura
-from backend.servicios.propuesta_bandeja import archivar_en_expediente, proponer
+from backend.servicios.propuesta_bandeja import proponer
+from backend.servicios.registro_entregas import registrar_entrega
 from backend.vigilancia.carpeta import ArchivoVisto, mirar
 
 router = APIRouter(prefix="/api")
@@ -201,84 +200,41 @@ def confirmar(cuerpo: Confirmacion, peticion: Request) -> FichaDeLectura:
             detail=f"«{cuerpo.nombre_archivo}» no está en la carpeta de entregas.",
         )
 
+    # La ruta relativa a la carpeta -no el nombre suelto del archivo- es lo
+    # que `mirar` compara para decidir qué sigue pendiente: dos alumnos
+    # pueden dejar un archivo con el mismo nombre en subcarpetas distintas.
+    relativa = ruta.relative_to(configuracion.carpeta_entregas).as_posix()
+    almacen = _almacen(peticion)
     try:
-        huella = medir(ruta).huella
+        registro = registrar_entrega(
+            origen=ruta, relativa=relativa,
+            codigo_alumno=cuerpo.codigo_alumno, ciclo=cuerpo.ciclo,
+            fase=cuerpo.fase, version=cuerpo.version, modalidad=cuerpo.modalidad,
+            configuracion=configuracion, raiz=_raiz(peticion), almacen=almacen,
+        )
     except PdfIlegible as fallo:
         raise HTTPException(status_code=400, detail=str(fallo)) from fallo
-
-    # La ruta relativa a la carpeta -no el nombre suelto del archivo- es lo
-    # que `mirar` compara para decidir qué sigue pendiente (Task 9): dos
-    # alumnos pueden dejar un archivo con el mismo nombre en subcarpetas
-    # distintas, y guardar solo el nombre haría que uno tapase al otro para
-    # siempre en la bandeja de pendientes.
-    relativa = ruta.relative_to(configuracion.carpeta_entregas).as_posix()
-
-    almacen = _almacen(peticion)
-    # Se mira antes de registrar: si la huella ya estaba, `registrar` no
-    # falla ni crea una segunda ficha -devuelve la que ya había-, y aquí es
-    # donde se distingue ese caso legítimo (mismos datos declarados; ver
-    # `_choca_con_lo_declarado` en persistencia) del alta nueva, para
-    # poder avisar de que no ha pasado nada nuevo.
-    ya_registrada = almacen.por_huella(huella)
-    try:
-        # La declaración se guarda aparte para poder compararla luego con lo
-        # que el almacén ha guardado de verdad: `EntregaNueva` normaliza los
-        # tres campos de identidad, así que comparar contra ella es comparar
-        # lo mismo con lo mismo, y no un texto crudo del formulario contra
-        # un valor ya normalizado.
-        declarada = EntregaNueva(
-            codigo_alumno=cuerpo.codigo_alumno.strip().upper(),
-            ciclo=cuerpo.ciclo.strip().upper(),
-            fase=cuerpo.fase.strip().upper(),
-            version=cuerpo.version,
-            nombre_archivo=relativa,
-            huella=huella,
-            version_criterios=configuracion.version_criterios,
-            modalidad=cuerpo.modalidad.strip().upper() if cuerpo.modalidad else None,
-        )
-        entrega = almacen.registrar(declarada)
     except ValueError as fallo:
         # La huella ya estaba registrada, pero con otro alumno, ciclo, fase
         # o versión declarados: es un error de atribución (persistencia.py),
         # no un fallo del servidor. El profesor tiene que leer el motivo,
         # no un 500 genérico.
         raise HTTPException(status_code=400, detail=str(fallo)) from fallo
+    entrega = registro.entrega
+    declarada = registro.declarada
 
     ficha = leer(
         _raiz(peticion), configuracion.carpeta_entregas,
         configuracion.version_criterios, almacen, entrega,
+        raiz_expedientes=configuracion.raiz_expedientes,
     )
 
-    avisos: list[str] = []
+    avisos: list[str] = list(registro.avisos)
 
-    # Copia renombrada al expediente del alumno, que se crea si no existía.
-    # Solo para una entrega nueva y llegada por una bandeja; si falla, la
-    # entrega queda registrada igual y se avisa.
-    if (ya_registrada is None and configuracion.raiz_expedientes is not None
-            and len(Path(relativa).parts) == 4):
-        cfg = _estructura(peticion)
-        if cfg is not None:
-            try:
-                archivado = archivar_en_expediente(
-                    origen=ruta, raiz_repositorio=_raiz(peticion),
-                    raiz_expedientes=configuracion.raiz_expedientes, cfg=cfg,
-                    student_id=entrega.codigo_alumno, fase=entrega.fase,
-                    version=entrega.version,
-                )
-                if archivado:
-                    avisos.append(
-                        f"Archivado en el expediente del alumno: {archivado}."
-                    )
-            except Exception as fallo:
-                avisos.append(
-                    "La entrega está registrada, pero no se ha podido copiar "
-                    f"al expediente del alumno: {fallo}"
-                )
-
-    if ya_registrada is not None and ya_registrada.id == entrega.id:
+    if registro.ya_estaba:
         avisos.append(
             f"Este archivo ya estaba registrado como entrega desde el "
-            f"{ya_registrada.recibida_en:%d/%m/%Y %H:%M} (ficha "
+            f"{entrega.recibida_en:%d/%m/%Y %H:%M} (ficha "
             f"{entrega.id}). No se ha creado una ficha nueva; si lo has "
             "movido de carpeta, es lo esperado."
         )
@@ -348,6 +304,7 @@ def obtener_ficha(identificador: str, peticion: Request) -> FichaDeLectura:
     return leer(
         _raiz(peticion), configuracion.carpeta_entregas,
         configuracion.version_criterios, almacen, entrega,
+        raiz_expedientes=configuracion.raiz_expedientes,
     )
 
 

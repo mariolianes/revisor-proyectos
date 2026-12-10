@@ -633,7 +633,7 @@ def analizar(
             correccion = analizar_entrega(
                 raiz, configuracion.carpeta_entregas,
                 configuracion.version_criterios, almacen, proveedor, entrega,
-                listado,
+                listado, raiz_expedientes=configuracion.raiz_expedientes,
             )
         except InformeSinBorrador as fallo:
             aviso = " ".join(
