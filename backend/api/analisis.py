@@ -141,7 +141,7 @@ from backend.persistencia.correccion import (
 )
 from backend.persistencia.modelos import EntregaRegistrada
 from backend.persistencia.supabase import ErrorDeAlmacen
-from backend.salidas.borrador import BorradorNoValido, Devolucion
+from backend.salidas.borrador import BorradorNoValido, Devolucion, _viola_una_regla_dura
 from backend.salidas.informe import (
     CODIGOS_SEMAFORO,
     SEVERIDAD_SEMAFORO,
@@ -153,6 +153,7 @@ from backend.salidas.informe import (
 from backend.salidas.seleccion import SeleccionDePrioridades
 from backend.persistencia.modelos import CONFLICTO_DE_VERSION
 from backend.servicios.analisis_de_entrega import InformeSinBorrador, analizar_entrega
+from backend.servicios.salidas_en_expediente import SinCarpetaDeExpediente, guardar_salidas
 from tools.calibrar import proteccion_datos_pendiente
 
 router = APIRouter(prefix="/api")
@@ -263,6 +264,11 @@ class Revision(BaseModel):
     # «corrección cerrada por el profesor». Solo con este gesto expreso, y
     # con el semáforo final ya elegido. No comunica nada al alumno.
     cerrar: bool = False
+    # El borrador de devolución tal como lo deja el docente (§16.10,
+    # «personaliza el tono»; D-004, «el texto aprobado»). `None`: esta
+    # petición no lo toca. Pasa por las mismas reglas que no se negocian
+    # que el del motor -§18.1, sin nota ni «apto»-.
+    devolucion: Devolucion | None = None
 
 
 class EstadoDelMotor(BaseModel):
@@ -526,6 +532,57 @@ def _guardar_o_fallar(
         raise
 
 
+def _guardar_en_expediente(
+    peticion: Request, entrega: EntregaRegistrada, informe: Informe,
+    devolucion: Devolucion | None, *, aprobadas: bool,
+) -> str | None:
+    """Deja las salidas en la carpeta de la entrega (§15.2, §16.9, §16.11).
+
+    Devuelve un aviso para el docente si no hay carpeta donde dejarlas; lo
+    guardado en el programa no cambia por eso. Un fallo al escribir en el
+    disco sube tal cual: quien llama decide si es motivo para no cerrar.
+    """
+    from backend.expedientes.estructura import cargar_estructura
+    from backend.servicios.salidas_en_expediente import carpeta_de_la_entrega
+
+    raiz_expedientes = peticion.app.state.configuracion.raiz_expedientes
+    if raiz_expedientes is None or carpeta_de_la_entrega(entrega) is None:
+        # Sin expediente no hay a dónde ir, y la configuración de carpetas
+        # ni siquiera hace falta cargarla.
+        return _SIN_EXPEDIENTE
+    try:
+        guardar_salidas(
+            entrega=entrega, informe=informe, devolucion=devolucion,
+            aprobadas=aprobadas,
+            raiz_expedientes=peticion.app.state.configuracion.raiz_expedientes,
+            cfg=cargar_estructura(peticion.app.state.raiz),
+        )
+    except SinCarpetaDeExpediente:
+        return _SIN_EXPEDIENTE
+    return None
+
+
+_SIN_EXPEDIENTE = (
+    "Esta entrega no está archivada en el expediente del alumno, así que no "
+    "hay carpeta donde guardar el informe y la devolución. Quedan guardados "
+    "en el programa."
+)
+
+# Lo que se le dice al docente cuando su texto de devolución incumple una
+# de las reglas de `_viola_una_regla_dura` (§18.1 y §13).
+_QUE_DICE_LA_REGLA = {
+    "nota_o_calificacion": "menciona una nota o una calificación, y la nota interna no va en el texto al alumno",
+    "porcentaje_o_nota_numerica": "lleva una cifra que se lee como nota o porcentaje, y la nota interna no va en el texto al alumno",
+    "apto_o_no_apto": "dice «apto» o «no apto», y eso no se decide en la devolución",
+    "indicio_de_autoria": "menciona un indicio de autoría o de uso de IA, y eso se valora aparte, nunca en el texto al alumno",
+}
+
+
+def _unir_avisos(*avisos: str | None) -> str | None:
+    unidos = " ".join(a for a in avisos if a)
+    return unidos or None
+
+
 @router.get("/motor")
 def obtener_motor(peticion: Request) -> EstadoDelMotor:
     """Con qué motor se analiza ahora mismo. El frontend lo enseña siempre.
@@ -652,7 +709,10 @@ def analizar(
                 almacen, identificador, resultado.informe, None,
                 resultado.motor, aviso,
             )
-            return resultado
+            return resultado.model_copy(update={"aviso": _unir_avisos(
+                resultado.aviso,
+                _salidas_del_analisis(peticion, resultado.entrega, resultado.informe, None),
+            )})
         except ErrorDelProveedor as fallo:
             raise HTTPException(
                 status_code=503, detail=fallo.mensaje_para_el_profesor
@@ -672,12 +732,37 @@ def analizar(
         almacen, identificador, correccion.informe, correccion.devolucion,
         correccion.motor, correccion.aviso_privacidad or None,
     )
+    entrega_final = correccion.entrega
+    if guardada is not None:
+        # §16.1: BORRADORES_GENERADOS, «existen las dos salidas internas».
+        entrega_final = almacen.cambiar_estado(
+            identificador, "BORRADORES_GENERADOS", None,
+        ) or entrega_final
     resultado = ResultadoAnalisis(
-        entrega=correccion.entrega, informe=correccion.informe,
+        entrega=entrega_final, informe=correccion.informe,
         devolucion=guardada, motor=correccion.motor,
-        aviso=aviso_al_guardar,
+        aviso=_unir_avisos(
+            aviso_al_guardar,
+            _salidas_del_analisis(peticion, entrega_final, correccion.informe, guardada),
+        ),
     )
     return resultado
+
+
+def _salidas_del_analisis(peticion, entrega, informe, devolucion) -> str | None:
+    """Los borradores al expediente. Un fallo de disco no tira un análisis
+    ya pagado y guardado: se dice y se sigue."""
+    try:
+        aviso = _guardar_en_expediente(peticion, entrega, informe, devolucion, aprobadas=False)
+        # Sin expediente, al analizar no se avisa: el borrador queda en el
+        # programa y lo que el maestro pide guardar -la versión aprobada- se
+        # avisa al cerrar.
+        return None if aviso == _SIN_EXPEDIENTE else aviso
+    except OSError as fallo:
+        return (
+            "El análisis está guardado, pero no se ha podido dejar el borrador "
+            f"en la carpeta del alumno: {fallo}"
+        )
 
 
 def _correccion_guardada(almacen, identificador: str):
@@ -918,6 +1003,17 @@ def revisar(
                 "final: es lo que confirmas tú al cerrar."
             ),
         )
+    devolucion = guardada.devolucion
+    if cuerpo.devolucion is not None:
+        regla = _viola_una_regla_dura(cuerpo.devolucion)
+        if regla is not None:
+            raise HTTPException(status_code=400, detail=(
+                "La devolución no se ha guardado: "
+                + _QUE_DICE_LA_REGLA.get(regla, "incumple una regla del texto al alumno")
+                + ". Quítalo del texto y vuelve a guardar. No se ha guardado "
+                "ningún cambio de esta revisión."
+            ))
+        devolucion = cuerpo.devolucion
     # Sustituye la corrección entera: mismo método que guarda un análisis,
     # mismo criterio de «la segunda sustituye a la primera». La devolución y
     # el aviso no cambian con la revisión -el docente decide sobre el
@@ -928,7 +1024,7 @@ def revisar(
         # esta llamada guarda puede llevar una observación que ha escrito
         # el docente a mano (ver el docstring del módulo).
         almacen.guardar_correccion(
-            identificador, informe, guardada.devolucion, guardada.motor,
+            identificador, informe, devolucion, guardada.motor,
             guardada.aviso, limite_de_observacion=LIMITE_DE_OBSERVACION_DOCENTE,
         )
     except TextoFueraDeLimite as fallo:
@@ -945,9 +1041,27 @@ def revisar(
             status_code=400,
             detail=_mensaje_de_edicion_demasiado_larga(fallo),
         ) from fallo
+    aviso = guardada.aviso
     if cuerpo.cerrar:
+        # §16.11: «Se guardan las versiones aprobadas». Si el disco falla, la
+        # revisión queda guardada pero no se da por cerrada: cerrar sin dejar
+        # la versión aprobada donde el maestro la pide sería mentir.
+        try:
+            aviso = _unir_avisos(aviso, _guardar_en_expediente(
+                peticion, entrega, informe, devolucion, aprobadas=True,
+            ))
+        except OSError as fallo:
+            raise HTTPException(status_code=503, detail=(
+                "Tu revisión está guardada, pero no se ha podido dejar la versión "
+                f"aprobada en la carpeta del alumno ({fallo}), así que no se ha "
+                "dado por cerrada. Comprueba que la carpeta existe y no está "
+                "abierta en otro programa, y vuelve a pulsar «Confirmar»."
+            )) from fallo
         entrega = almacen.cambiar_estado(identificador, "APROBADO", None) or entrega
+    elif entrega.estado in ("ANALIZADO", "BORRADORES_GENERADOS"):
+        # §16.1: EN_REVISION_DOCENTE, «pendiente de aceptar, editar o descartar».
+        entrega = almacen.cambiar_estado(identificador, "EN_REVISION_DOCENTE", None) or entrega
     return ResultadoAnalisis(
-        entrega=entrega, informe=informe, devolucion=guardada.devolucion,
-        motor=guardada.motor, aviso=guardada.aviso,
+        entrega=entrega, informe=informe, devolucion=devolucion,
+        motor=guardada.motor, aviso=aviso,
     )

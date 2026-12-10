@@ -117,6 +117,24 @@ class CarpetaDeExpediente(BaseModel):
     fase: str | None = None
 
 
+class SalidasDeEntrega(BaseModel):
+    """Dónde y con qué nombre quedan las dos salidas del §17 de una entrega.
+
+    El maestro las pide en la carpeta de cada entrega -«entrada, borradores
+    y versión aprobada», §15.2- con el sufijo de su clase -§15.3-. Las
+    carpetas tienen que ser dos de `subcarpetas_de_entrega`.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    carpeta_informe_interno: NombreDeCarpeta
+    carpeta_feedback: NombreDeCarpeta
+    sufijo_informe_interno: str
+    sufijo_feedback_borrador: str
+    sufijo_feedback_aprobado: str
+    sufijo_aprobado: str
+
+
 class ExpedienteAlumno(BaseModel):
     """La forma del expediente de un alumno, nombrado solo por su ID."""
 
@@ -126,6 +144,20 @@ class ExpedienteAlumno(BaseModel):
     ejemplo_id: str
     carpetas: list[CarpetaDeExpediente]
     subcarpetas_de_entrega: list[NombreDeCarpeta]
+    salidas_de_entrega: SalidasDeEntrega
+
+    @model_validator(mode="after")
+    def _salidas_en_subcarpetas_conocidas(self) -> "ExpedienteAlumno":
+        for carpeta in (
+            self.salidas_de_entrega.carpeta_informe_interno,
+            self.salidas_de_entrega.carpeta_feedback,
+        ):
+            if carpeta not in self.subcarpetas_de_entrega:
+                raise ValueError(
+                    f"La carpeta de salidas «{carpeta}» no está entre las "
+                    "subcarpetas de entrega. Añádela allí o corrige el nombre."
+                )
+        return self
 
 
 class Raiz(BaseModel):

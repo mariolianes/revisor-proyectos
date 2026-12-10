@@ -138,6 +138,35 @@ def test_un_nombre_de_carpeta_con_tilde_no_carga(tmp_path: Path) -> None:
         CarpetaRaiz(carpeta="ARCHIVO_CERRADO_ÑOÑO", vigilada=False, descripcion="x")
 
 
+SALIDAS = {
+    "carpeta_informe_interno": "02_INFORME_INTERNO", "carpeta_feedback": "03_FEEDBACK_DOCENTE",
+    "sufijo_informe_interno": "INFORME_INTERNO", "sufijo_feedback_borrador": "FEEDBACK_BORRADOR",
+    "sufijo_feedback_aprobado": "FEEDBACK", "sufijo_aprobado": "APROBADO",
+}
+
+
+def test_las_salidas_van_a_las_carpetas_que_pide_el_maestro(cfg: ConfiguracionExpedientes) -> None:
+    """§15.2: «entrada, borradores y versión aprobada» en la carpeta de la
+    entrega; §15.3: los sufijos INFORME_INTERNO, FEEDBACK_BORRADOR, APROBADO."""
+    salidas = cfg.expediente_alumno.salidas_de_entrega
+    assert salidas.carpeta_informe_interno == "02_INFORME_INTERNO"
+    assert salidas.carpeta_feedback == "03_FEEDBACK_DOCENTE"
+    assert salidas.sufijo_informe_interno == "INFORME_INTERNO"
+    assert salidas.sufijo_feedback_borrador == "FEEDBACK_BORRADOR"
+    assert salidas.sufijo_aprobado == "APROBADO"
+
+
+def test_una_carpeta_de_salidas_que_no_es_subcarpeta_no_carga() -> None:
+    from backend.expedientes.estructura import ExpedienteAlumno
+
+    with pytest.raises(ValidationError, match="no está entre las subcarpetas"):
+        ExpedienteAlumno.model_validate({
+            "patron_id": "^X$", "ejemplo_id": "X", "carpetas": [],
+            "subcarpetas_de_entrega": ["00_ORIGINAL"],
+            "salidas_de_entrega": SALIDAS,
+        })
+
+
 def test_un_codigo_de_comunidad_repetido_no_carga(tmp_path: Path) -> None:
     bruto = {
         "version_configuracion": "x",
@@ -152,7 +181,9 @@ def test_un_codigo_de_comunidad_repetido_no_carga(tmp_path: Path) -> None:
         "ciclos": [],
         "centros": {"patron": "^X$", "ejemplo": "X", "descripcion": "x"},
         "expediente_alumno": {
-            "patron_id": "^X$", "ejemplo_id": "X", "carpetas": [], "subcarpetas_de_entrega": [],
+            "patron_id": "^X$", "ejemplo_id": "X", "carpetas": [],
+            "subcarpetas_de_entrega": ["02_INFORME_INTERNO", "03_FEEDBACK_DOCENTE"],
+            "salidas_de_entrega": SALIDAS,
         },
         "pendiente_de_definir": {},
     }

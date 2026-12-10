@@ -1739,7 +1739,9 @@ def test_cerrar_la_revision_la_deja_aprobada(cliente) -> None:
     assert r.json()["entrega"]["estado"] == "APROBADO"
 
 
-def test_guardar_sin_cerrar_no_cambia_el_estado(cliente) -> None:
+def test_guardar_sin_cerrar_no_la_da_por_aprobada(cliente) -> None:
+    """Guardar sin cerrar deja la entrega «pendiente de aceptar, editar o
+    descartar» -EN_REVISION_DOCENTE, §16.1-, nunca APROBADO."""
     cliente.post(f"/api/entregas/{cliente.identificador}/analisis",
                  json={"confirmo_datos_reales": True})
 
@@ -1747,7 +1749,7 @@ def test_guardar_sin_cerrar_no_cambia_el_estado(cliente) -> None:
         "decisiones": [], "semaforo_final_docente": "AMBAR",
     })
 
-    assert r.json()["entrega"]["estado"] == "ANALIZADO"
+    assert r.json()["entrega"]["estado"] == "EN_REVISION_DOCENTE"
 
 
 def test_no_se_cierra_sin_semaforo_final(cliente) -> None:

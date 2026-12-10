@@ -221,6 +221,24 @@ expediente_alumno:
     - 03_FEEDBACK_DOCENTE
     - 04_EVIDENCIAS
 
+  # Las dos salidas del §17 -informe interno y borrador de devolución- se
+  # guardan en la carpeta de su entrega: «entrada, borradores y versión
+  # aprobada» (maestro §15.2). El nombre es el de la entrega
+  # (decisiones#2-identificador) más el sufijo del §15.3: «Las salidas
+  # añadirán INFORME_INTERNO, FEEDBACK_BORRADOR o APROBADO». Nada se pisa
+  # (decisiones#8): si el archivo ya existe, el nuevo lleva _2, _3...
+  #   ALU-260001_E1_v01_INFORME_INTERNO.pdf            al analizar
+  #   ALU-260001_E1_v01_FEEDBACK_BORRADOR.pdf          al analizar
+  #   ALU-260001_E1_v01_INFORME_INTERNO_APROBADO.pdf   al cerrar la revisión
+  #   ALU-260001_E1_v01_FEEDBACK_APROBADO.pdf          al cerrar la revisión
+  salidas_de_entrega:
+    carpeta_informe_interno: 02_INFORME_INTERNO
+    carpeta_feedback: 03_FEEDBACK_DOCENTE
+    sufijo_informe_interno: INFORME_INTERNO
+    sufijo_feedback_borrador: FEEDBACK_BORRADOR
+    sufijo_feedback_aprobado: FEEDBACK
+    sufijo_aprobado: APROBADO
+
 # Las reglas que el docente fijó el 2026-09-02 al responder a las ocho
 # preguntas (docs/maestro/05-decisiones-arquitectura.md). Hasta esa fecha
 # estaban aquí a `null` bajo `pendiente_de_definir`, sin inventarles un valor

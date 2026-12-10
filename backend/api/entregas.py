@@ -315,6 +315,123 @@ def obtener_documento(identificador: str, peticion: Request):
     return FileResponse(ruta, media_type=tipo, content_disposition_type="inline")
 
 
+class ArchivoDeLaEntrega(BaseModel):
+    # original | informe_borrador | devolucion_borrador | informe_aprobado
+    # | devolucion_aprobada
+    clase: str
+    nombre: str
+    ruta: str
+
+
+class ArchivosDeLaEntrega(BaseModel):
+    """Dónde está cada cosa de una entrega, con su ruta completa en el equipo.
+
+    Es lo que la pantalla le enseña al docente al cerrar una revisión: dónde
+    ha quedado el original, el informe interno y la devolución (§15.2).
+    """
+
+    carpeta: str | None
+    archivos: list[ArchivoDeLaEntrega]
+
+
+def _carpeta_en_disco(peticion: Request, entrega) -> Path | None:
+    from backend.servicios.salidas_en_expediente import carpeta_de_la_entrega
+
+    raiz_expedientes = _configuracion(peticion).raiz_expedientes
+    carpeta = carpeta_de_la_entrega(entrega)
+    if raiz_expedientes is None or carpeta is None:
+        return None
+    ruta = raiz_expedientes / carpeta
+    return ruta if ruta.is_dir() else None
+
+
+def _clase_del_archivo(subcarpeta: str, nombre: str, base: str, salidas) -> str | None:
+    import re
+
+    def es(sufijo: str) -> bool:
+        return re.fullmatch(rf"{re.escape(base)}_{re.escape(sufijo)}(_\d+)?\.pdf", nombre) is not None
+
+    aprobado = salidas.sufijo_aprobado
+    if subcarpeta == salidas.carpeta_informe_interno:
+        if es(f"{salidas.sufijo_informe_interno}_{aprobado}"):
+            return "informe_aprobado"
+        if es(salidas.sufijo_informe_interno):
+            return "informe_borrador"
+    if subcarpeta == salidas.carpeta_feedback:
+        if es(f"{salidas.sufijo_feedback_aprobado}_{aprobado}"):
+            return "devolucion_aprobada"
+        if es(salidas.sufijo_feedback_borrador):
+            return "devolucion_borrador"
+    return None
+
+
+@router.get("/entregas/{identificador}/archivos")
+def archivos_de_la_entrega(identificador: str, peticion: Request) -> ArchivosDeLaEntrega:
+    entrega = _almacen(peticion).por_id(identificador)
+    if entrega is None:
+        raise HTTPException(status_code=404, detail="Esa entrega no existe.")
+    carpeta = _carpeta_en_disco(peticion, entrega)
+    if carpeta is None:
+        return ArchivosDeLaEntrega(carpeta=None, archivos=[])
+    salidas = cargar_estructura(peticion.app.state.raiz).expediente_alumno.salidas_de_entrega
+    original = Path(entrega.nombre_archivo)
+    base = original.stem
+    archivos: list[ArchivoDeLaEntrega] = []
+    for ruta in sorted(carpeta.glob("*/*"), key=lambda r: (r.parent.name, r.stat().st_mtime)):
+        if not ruta.is_file():
+            continue
+        if ruta.parent.name == original.parent.name and ruta.stem == base:
+            clase = "original"
+        else:
+            clase = _clase_del_archivo(ruta.parent.name, ruta.name, base, salidas)
+        if clase is not None:
+            archivos.append(ArchivoDeLaEntrega(clase=clase, nombre=ruta.name, ruta=str(ruta)))
+    return ArchivosDeLaEntrega(carpeta=str(carpeta), archivos=archivos)
+
+
+def _abrir_en_el_explorador(carpeta: Path) -> None:
+    import os
+    import subprocess
+    import sys
+
+    if sys.platform == "win32":
+        os.startfile(carpeta)  # type: ignore[attr-defined]
+    else:
+        subprocess.Popen(["xdg-open", str(carpeta)])
+
+
+@router.post("/entregas/{identificador}/abrir-carpeta", status_code=204)
+def abrir_carpeta(identificador: str, peticion: Request) -> None:
+    """Abre en el Explorador la carpeta de la entrega. Solo la del
+    expediente: nunca una ruta que llegue de fuera."""
+    entrega = _almacen(peticion).por_id(identificador)
+    if entrega is None:
+        raise HTTPException(status_code=404, detail="Esa entrega no existe.")
+    carpeta = _carpeta_en_disco(peticion, entrega)
+    if carpeta is None:
+        raise HTTPException(status_code=404, detail=(
+            "Esta entrega no está archivada en el expediente del alumno, así "
+            "que no tiene carpeta que abrir."
+        ))
+    _abrir_en_el_explorador(carpeta)
+
+
+@router.post("/entregas/{identificador}/comunicada")
+def marcar_comunicada(identificador: str, peticion: Request) -> EntregaRegistrada:
+    """D-004: el docente pega la devolución en el Aula Virtual y marca que
+    la ha devuelto. El sistema no lo comprueba ni lo deduce: lo registra."""
+    almacen = _almacen(peticion)
+    entrega = almacen.por_id(identificador)
+    if entrega is None:
+        raise HTTPException(status_code=404, detail="Esa entrega no existe.")
+    if entrega.estado != "APROBADO":
+        raise HTTPException(status_code=409, detail=(
+            "Solo se marca como devuelta una corrección ya cerrada. Cierra "
+            "antes la revisión con «Confirmar»."
+        ))
+    return almacen.cambiar_estado(identificador, "COMUNICADO", None) or entrega
+
+
 @router.get("/entregas/{identificador}")
 def obtener_ficha(identificador: str, peticion: Request) -> FichaDeLectura:
     """La ficha completa. Las medidas se recalculan, no se guardan."""
