@@ -25,6 +25,10 @@ MODELO = "REVISOR_MODELO_ANALISIS"
 # `backend/analisis/openai.py`-; si no se indica, cada modelo usa el
 # suyo por omisión y no se manda nada.
 ESFUERZO = "REVISOR_ESFUERZO_ANALISIS"
+# Si el vigilante registra solo lo que identifica con seguridad (`si`, por
+# omisión) o lo deja todo esperando confirmación del docente (`no`). Ver
+# D-009 en `docs/decisions.md`.
+IDENTIFICACION_AUTOMATICA = "REVISOR_IDENTIFICACION_AUTOMATICA"
 # Carpeta de datos locales: hoy, solo el listado nombre-código
 # (`backend/privacidad/listado_local.py`). Misma exigencia que `CARPETA`
 # -fuera del repositorio- y por el mismo motivo: lo que vive ahí no se
@@ -66,6 +70,7 @@ class Configuracion(BaseModel):
     clave_openai: str | None = None
     modelo_analisis: str | None = None
     esfuerzo_analisis: str | None = None
+    identificacion_automatica: bool = True
     datos_locales: Path | None = None
     problema_datos_locales: str | None = None
     raiz_expedientes: Path | None = None
@@ -190,6 +195,10 @@ def cargar(raiz: Path, entorno: dict[str, str] | None = None) -> Configuracion:
         clave_openai=valores.get(CLAVE_OPENAI) or None,
         modelo_analisis=valores.get(MODELO) or None,
         esfuerzo_analisis=valores.get(ESFUERZO) or None,
+        identificacion_automatica=(
+            (valores.get(IDENTIFICACION_AUTOMATICA) or "si").strip().lower()
+            not in ("no", "n", "false", "0")
+        ),
         datos_locales=datos_locales,
         problema_datos_locales=(
             problema_datos_locales.motivo if problema_datos_locales else None

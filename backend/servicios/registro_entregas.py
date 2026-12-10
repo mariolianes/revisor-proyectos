@@ -54,6 +54,7 @@ def registrar_entrega(
     configuracion: Configuracion,
     raiz: Path,
     almacen,
+    marca_admision: str | None = None,
 ) -> ResultadoDeRegistro:
     """Registra la entrega y, si es nueva y llega por bandeja, la archiva.
 
@@ -96,6 +97,7 @@ def registrar_entrega(
         huella=huella,
         version_criterios=configuracion.version_criterios,
         modalidad=modalidad.strip().upper() if modalidad else None,
+        marca_admision=marca_admision,
     )
     entrega = almacen.registrar(declarada)
     return ResultadoDeRegistro(

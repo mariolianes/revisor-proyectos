@@ -9,7 +9,9 @@ from threading import Lock
 from fastapi import FastAPI
 
 
-def crear_app(raiz: Path, configuracion=None, almacen=None, proveedor=None) -> FastAPI:
+def crear_app(
+    raiz: Path, configuracion=None, almacen=None, proveedor=None, vigilar: bool = True,
+) -> FastAPI:
     """Crea la aplicación atada a una raíz de repositorio concreta.
 
     `configuracion`, `almacen` y `proveedor` se inyectan en las pruebas. En
@@ -53,6 +55,28 @@ def crear_app(raiz: Path, configuracion=None, almacen=None, proveedor=None) -> F
     # marcha. Ver el docstring de `backend/api/analisis.py`.
     app.state.candado_analisis = Lock()
     app.state.analisis_en_curso = set()
+
+    # El vigilante de bandejas (`backend/servicios/vigilante.py`): solo con
+    # carpeta de entregas y raíz de expedientes, que es la instalación real.
+    # Las pruebas que montan la aplicación sin expedientes no lo arrancan.
+    from backend.servicios.descartes import Descartes
+    from backend.servicios.vigilante import Vigilante
+
+    configuracion_activa = app.state.configuracion
+    app.state.vigilante = None
+    if (configuracion_activa.carpeta_entregas is not None
+            and configuracion_activa.raiz_expedientes is not None):
+        app.state.vigilante = Vigilante(
+            configuracion=configuracion_activa, raiz=raiz,
+            almacen=app.state.almacen, listado=app.state.listado_local,
+            descartes=(
+                Descartes(configuracion_activa.datos_locales)
+                if configuracion_activa.datos_locales is not None else None
+            ),
+            encolar=lambda ids: cola.encolar(app, ids),
+        )
+        if vigilar:
+            app.state.vigilante.arrancar()
 
     @app.exception_handler(ErrorDeAlmacen)
     def almacen_caido(peticion, fallo: ErrorDeAlmacen) -> JSONResponse:

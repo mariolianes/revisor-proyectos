@@ -139,6 +139,30 @@ def _trabajar(app, cola: _Cola) -> None:
             cola.resultados.append(resultado)
 
 
+def encolar(app, ids: list[str]) -> None:
+    """Añade entregas a la cola y la arranca si estaba parada.
+
+    La usan el botón de la pantalla y el vigilante de bandejas. Una entrega
+    que ya está en la cola o en curso no se repite.
+    """
+    cola = _cola(app)
+    with cola.candado:
+        ocupada = cola.actual is not None or bool(cola.pendientes)
+        if not ocupada:
+            cola.resultados = []
+            cola.total = 0
+        ya = set(cola.pendientes) | ({cola.actual} if cola.actual else set())
+        anadidas = [i for i in ids if i not in ya]
+        cola.pendientes.extend(anadidas)
+        cola.total += len(anadidas)
+        if cola.pendientes and (cola.hilo is None or not cola.hilo.is_alive()):
+            cola.hilo = threading.Thread(
+                target=_trabajar, args=(app, cola), daemon=True,
+                name="cola-de-analisis",
+            )
+            cola.hilo.start()
+
+
 @router.get("/cola")
 def obtener_cola(peticion: Request) -> EstadoDeCola:
     return _cola(peticion.app).estado()
@@ -159,27 +183,8 @@ def lanzar_cola(cuerpo: PeticionDeCola, peticion: Request) -> EstadoDeCola:
     ):
         raise HTTPException(status_code=428, detail=AVISO_PROTECCION_DATOS)
 
-    cola = _cola(app)
-    nuevas = [e.id for e in analizables(app.state.almacen)]
-    with cola.candado:
-        ocupada = cola.actual is not None or bool(cola.pendientes)
-        if not ocupada:
-            cola.resultados = []
-            cola.total = 0
-        ya = set(cola.pendientes) | ({cola.actual} if cola.actual else set())
-        anadidas = [i for i in nuevas if i not in ya]
-        cola.pendientes.extend(anadidas)
-        cola.total += len(anadidas)
-        arrancar = bool(cola.pendientes) and (
-            cola.hilo is None or not cola.hilo.is_alive()
-        )
-        if arrancar:
-            cola.hilo = threading.Thread(
-                target=_trabajar, args=(app, cola), daemon=True,
-                name="cola-de-analisis",
-            )
-            cola.hilo.start()
-    return cola.estado()
+    encolar(app, [e.id for e in analizables(app.state.almacen)])
+    return _cola(app).estado()
 
 
 @router.post("/cola/parar")

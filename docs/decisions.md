@@ -178,7 +178,7 @@ eso es estructura y no texto.
 
 ## D-009 · La carpeta de entregas se vigila, pero el docente confirma quién y qué fase
 
-**Fecha:** 2026-08-27 · **Estado:** Validada · **Responsable:** Marcos
+**Fecha:** 2026-08-27 · **Estado:** Validada; modificada por D-033, pendiente de que Marcos la ratifique · **Responsable:** Marcos
 
 El sistema observa la carpeta de entregas y, cuando aparece un PDF nuevo,
 deduce del nombre del fichero de qué alumno y de qué fase es. Esa deducción es
@@ -1728,3 +1728,27 @@ test_supabase_no_manda_id_ni_creada_en_como_nulos`).
 `tests/persistencia/test_paridad.py`, `tests/persistencia/test_consumo.py`,
 `tests/servicios/test_informe_centro.py` (nuevo),
 `tests/backend/test_api_informes.py` (nuevo).
+
+## D-033 · Lo que la escalera identifica con seguridad se registra solo
+
+**Fecha:** 2026-12-10 · **Estado:** Propuesta (decidida por Mario, pendiente de ratificar por Marcos) · **Responsable:** Marcos
+
+Modifica D-009. Con las bandejas por comunidad y fase, el docente pidió
+«soltar los trabajos y que el sistema haga lo suyo». Confirmar a mano la
+identidad de más de doscientos archivos por entrega era el cuello de botella.
+
+El vigilante de bandejas registra, archiva y manda a analizar **solo** lo que
+la escalera determinista de identificación da por seguro: identificador de
+plataforma exacto, nombre completo único en la comunidad, o nombre parcial
+confirmado por la portada. No hay parecidos ni umbrales: lo que no encaja
+exacto, lo ambiguo y lo contradictorio queda como incidencia y lo decide el
+docente. La razón por la que D-009 descartó la recogida automática -que el
+nombre del fichero lo pone el alumno- se mantiene cubierta: un nombre que no
+coincide exactamente con el listado no asigna a nadie.
+
+Lo que no cambia: el archivo no se mueve ni se modifica (§18.1), un conflicto
+de versión detiene el análisis (D-031), y **la evaluación la confirma siempre
+el docente** (§13).
+
+`REVISOR_IDENTIFICACION_AUTOMATICA=no` en el `.env` vuelve al comportamiento
+de D-009 sin tocar código, por si Marcos no la ratifica.
