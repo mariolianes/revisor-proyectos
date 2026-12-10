@@ -36,7 +36,7 @@ from backend.extraccion import _huella
 from backend.extraccion.lectura import PdfIlegible
 from backend.persistencia.modelos import CONFLICTO_DE_VERSION
 from backend.servicios.admision import _problema_del_archivo
-from backend.servicios.bandejas import archivos_pendientes
+from backend.servicios.bandejas import archivos_pendientes, carpetas_en_pendientes
 from backend.servicios.descartes import Descartes
 from backend.servicios.propuesta_bandeja import proponer
 from backend.servicios.registro_entregas import registrar_entrega
@@ -72,6 +72,14 @@ class ResumenDePasada(BaseModel):
     esperando: list[str] = []
 
 
+def _relativa(ruta: Path, carpeta_entregas: Path) -> str:
+    """La ruta dentro de la carpeta de entregas; la completa si no cuelga de ella."""
+    try:
+        return ruta.relative_to(carpeta_entregas).as_posix()
+    except ValueError:
+        return ruta.as_posix()
+
+
 class Vigilante:
     def __init__(
         self,
@@ -98,6 +106,9 @@ class Vigilante:
         self._hilo: threading.Thread | None = None
         self._parar = threading.Event()
         self.ultima_pasada: datetime | None = None
+        # Por qué falló la última pasada entera, si falló: se enseña en
+        # pantalla. Callarlo es dejar al docente soltando trabajos que no entran.
+        self.ultimo_error: str | None = None
 
     # --- Lo que ven los demás ------------------------------------------------
 
@@ -129,12 +140,7 @@ class Vigilante:
 
         def bucle() -> None:
             while not self._parar.is_set():
-                try:
-                    self.pasada()
-                except Exception:
-                    # Una pasada que falla entera (almacén caído, por ejemplo)
-                    # no detiene las siguientes.
-                    pass
+                self.pasada_vigilada()
                 self._parar.wait(intervalo_s)
 
         self._hilo = threading.Thread(
@@ -146,6 +152,16 @@ class Vigilante:
         self._parar.set()
 
     # --- Una pasada ----------------------------------------------------------
+
+    def pasada_vigilada(self) -> None:
+        """Una pasada que, si falla entera (la base de datos caída, por
+        ejemplo), no detiene las siguientes y deja dicho por qué."""
+        try:
+            self.pasada()
+        except Exception as fallo:  # noqa: BLE001 - se cuenta en pantalla
+            self.ultimo_error = f"{type(fallo).__name__}: {fallo}"
+        else:
+            self.ultimo_error = None
 
     def pasada(self) -> ResumenDePasada:
         configuracion = self._configuracion
@@ -159,8 +175,19 @@ class Vigilante:
         conocidas = {e.huella for e in entregas}
         ahora = self._reloj()
 
+        for ruta, comunidad, fase in carpetas_en_pendientes(cfg, configuracion.raiz_expedientes):
+            resumen.incidencias.append(Incidencia(
+                huella=None, relativa=_relativa(ruta, configuracion.carpeta_entregas),
+                comunidad=comunidad, fase=fase, tipo="no_admisible",
+                motivo=(
+                    f"«{ruta.name}» es una carpeta, y el programa solo recoge los "
+                    "trabajos sueltos dentro de PENDIENTES. Saca los archivos de "
+                    "esa carpeta, déjalos sueltos en PENDIENTES y borra la carpeta vacía."
+                ),
+            ))
+
         for ruta, comunidad, fase in archivos_pendientes(cfg, configuracion.raiz_expedientes):
-            relativa = ruta.relative_to(configuracion.carpeta_entregas).as_posix()
+            relativa = _relativa(ruta, configuracion.carpeta_entregas)
             try:
                 estado = ruta.stat()
             except OSError:
@@ -182,7 +209,16 @@ class Vigilante:
             clave = (relativa, estado.st_size, estado.st_mtime)
             huella = self._huellas.get(clave)
             if huella is None:
-                huella = _huella(ruta)
+                try:
+                    huella = _huella(ruta)
+                except OSError as fallo:
+                    # Un archivo que no se deja leer no frena a los demás.
+                    incidencia("no_admisible", (
+                        f"«{ruta.name}» no se puede leer ahora mismo: puede estar "
+                        "abierto en otro programa o sincronizándose (OneDrive). "
+                        f"Ciérralo y volverá a intentarse solo. ({fallo})"
+                    ))
+                    continue
                 self._huellas[clave] = huella
             if huella in conocidas or (self._descartes and self._descartes.esta(huella)):
                 continue
@@ -192,14 +228,20 @@ class Vigilante:
                 incidencia("no_admisible", f"«{ruta.name}» no entra: {problema[1]}", huella)
                 continue
 
-            visto = proponer(
-                ArchivoVisto(
-                    nombre=relativa, ruta=ruta,
-                    modificado_en=datetime.fromtimestamp(estado.st_mtime),
-                    propuesta=deducir(ruta.name),
-                ),
-                cfg=cfg, alumnos=alumnos, nombres=nombres, entregas=entregas,
-            )
+            try:
+                visto = proponer(
+                    ArchivoVisto(
+                        nombre=relativa, ruta=ruta,
+                        modificado_en=datetime.fromtimestamp(estado.st_mtime),
+                        propuesta=deducir(ruta.name),
+                    ),
+                    cfg=cfg, alumnos=alumnos, nombres=nombres, entregas=entregas,
+                )
+            except Exception as fallo:  # noqa: BLE001 - uno raro no frena a los demás
+                incidencia("sin_identificar", (
+                    f"«{ruta.name}» no se ha podido leer para saber de quién es: {fallo}"
+                ), huella)
+                continue
             p = visto.propuesta
             if not p.codigo_alumno or not self.automatico:
                 incidencia(

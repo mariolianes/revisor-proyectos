@@ -138,7 +138,21 @@ def test_descartar_quita_la_incidencia(m):
 def test_el_estado_del_vigilante(m):
     datos = m.cliente.get("/api/vigilante").json()
 
-    assert datos == {"activo": False, "automatico": True, "ultima_pasada": None}
+    assert datos == {
+        "activo": False, "automatico": True, "ultima_pasada": None, "error": None,
+        "carpeta_vigilada": str(m.entregas.resolve()),
+    }
+
+
+def test_el_estado_del_vigilante_dice_por_que_falla(m, monkeypatch):
+    def caido():
+        raise RuntimeError("no se puede conectar con la base de datos")
+    monkeypatch.setattr(m.app.state.almacen, "listar_alumnos", caido)
+    m.app.state.vigilante.pasada_vigilada()
+
+    datos = m.cliente.get("/api/vigilante").json()
+
+    assert "no se puede conectar con la base de datos" in datos["error"]
 
 
 def test_un_analisis_fallido_sale_en_incidencias(m):

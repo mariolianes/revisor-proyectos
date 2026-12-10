@@ -648,4 +648,8 @@ export interface EstadoDelVigilante {
   activo: boolean
   automatico: boolean
   ultima_pasada: string | null
+  /** Por qué falló la última pasada, si falló. */
+  error?: string | null
+  /** La carpeta 01_ENTRADA_TRABAJOS que se vigila. */
+  carpeta_vigilada?: string | null
 }

@@ -161,3 +161,76 @@ def test_un_doc_antiguo_es_incidencia_no_admisible(e):
     (incidencia,) = e.vigilante.incidencias()
     assert incidencia.tipo == "no_admisible"
     assert ".doc" in incidencia.motivo
+
+
+def test_un_archivo_que_no_se_puede_leer_no_bloquea_a_los_demas(e, monkeypatch):
+    """Un PDF abierto en otro programa o a medio sincronizar no puede dejar
+    sin entrar a todos los demás, ni desaparecer sin decir nada."""
+    import backend.servicios.vigilante as modulo
+    original = modulo._huella
+
+    def huella(ruta):
+        if "bloqueado" in ruta.name:
+            raise PermissionError(13, "El proceso no tiene acceso al archivo")
+        return original(ruta)
+    monkeypatch.setattr(modulo, "_huella", huella)
+    e.alumno("Ana Ejemplo Prueba")
+    e.soltar("AAA_bloqueado.pdf")
+    e.soltar("Ana_Ejemplo_Prueba_Proyecto.pdf")
+
+    e.vigilante.pasada()
+
+    assert len(e.almacen.listar()) == 1
+    (incidencia,) = e.vigilante.incidencias()
+    assert "AAA_bloqueado.pdf" in incidencia.motivo
+    assert "abierto en otro programa" in incidencia.motivo
+
+
+def test_un_fallo_al_identificar_no_bloquea_a_los_demas(e, monkeypatch):
+    import backend.servicios.vigilante as modulo
+    original = modulo.proponer
+
+    def proponer(visto, **kw):
+        if "raro" in visto.nombre:
+            raise ValueError("estructura interna inesperada")
+        return original(visto, **kw)
+    monkeypatch.setattr(modulo, "proponer", proponer)
+    e.alumno("Ana Ejemplo Prueba")
+    e.soltar("AAA_raro.pdf")
+    e.soltar("Ana_Ejemplo_Prueba_Proyecto.pdf")
+
+    e.vigilante.pasada()
+
+    assert len(e.almacen.listar()) == 1
+    (incidencia,) = e.vigilante.incidencias()
+    assert "AAA_raro.pdf" in incidencia.motivo
+
+
+def test_una_carpeta_dentro_de_pendientes_se_dice(e):
+    """La descarga masiva del Aula Virtual, descomprimida, deja una carpeta
+    por alumno. El vigilante no mueve nada (§18.1), pero tampoco calla."""
+    e.alumno("Ana Ejemplo Prueba")
+    carpeta = e.entregas / BANDEJA / "Ana Ejemplo Prueba_12345_assignsubmission_file_"
+    carpeta.mkdir()
+    escribir_pdf(carpeta / "Proyecto.pdf", [["1. Introduccion", "x"]])
+
+    e.vigilante.pasada()
+
+    (incidencia,) = e.vigilante.incidencias()
+    assert incidencia.tipo == "no_admisible"
+    assert "es una carpeta" in incidencia.motivo
+    assert "sueltos" in incidencia.motivo
+
+
+def test_una_pasada_que_falla_entera_queda_dicha(e, monkeypatch):
+    def caido():
+        raise RuntimeError("no se puede conectar con la base de datos")
+    monkeypatch.setattr(e.almacen, "listar_alumnos", caido)
+
+    e.vigilante.pasada_vigilada()
+
+    assert "no se puede conectar con la base de datos" in e.vigilante.ultimo_error
+
+    monkeypatch.undo()
+    e.vigilante.pasada_vigilada()
+    assert e.vigilante.ultimo_error is None

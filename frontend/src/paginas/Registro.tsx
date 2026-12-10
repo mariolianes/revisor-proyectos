@@ -6,7 +6,7 @@ import { TablaRegistro } from "../componentes/registro/TablaRegistro"
 import { Tarjeta } from "../componentes/ui/Tarjeta"
 import { api } from "../lib/api"
 import { celda, COMUNIDADES, normalizar } from "../lib/estados"
-import type { Fase, Registro as RegistroT } from "../lib/tipos"
+import type { EstadoDelVigilante, Fase, Registro as RegistroT } from "../lib/tipos"
 
 const FASES: { clave: Fase; texto: string }[] = [
   { clave: "E1", texto: "Primera entrega" },
@@ -42,6 +42,7 @@ export function Registro({
 }) {
   const [fase, setFase] = useState<Fase>("E1")
   const [datos, setDatos] = useState<RegistroT | null>(null)
+  const [vigilante, setVigilante] = useState<EstadoDelVigilante | null>(null)
   const [error, setError] = useState("")
   const [tarjeta, setTarjeta] = useState<FiltroDeTarjeta>(null)
   const [busqueda, setBusqueda] = useState("")
@@ -53,6 +54,7 @@ export function Registro({
     try {
       setDatos(await api.registro(fase))
       setError("")
+      api.vigilante().then(setVigilante).catch(() => setVigilante(null))
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     }
@@ -100,6 +102,21 @@ export function Registro({
             </button>
           ))}
         </div>
+        {vigilante && (vigilante.error || !vigilante.activo) && (
+          <div role="alert" className="rounded-2xl border border-peligro/30 bg-peligro-suave px-4 py-3 text-sm text-slate-800">
+            <p className="font-semibold text-peligro-fuerte">
+              El programa no está recogiendo los trabajos de las carpetas PENDIENTES.
+            </p>
+            {vigilante.error && <p className="mt-1">Motivo: {vigilante.error}</p>}
+            {vigilante.carpeta_vigilada && (
+              <p className="mt-1">
+                Carpeta que debería mirar:{" "}
+                <span className="select-all break-all font-mono text-[12px]">{vigilante.carpeta_vigilada}</span>
+              </p>
+            )}
+            <p className="mt-1 text-slate-600">Cierra el programa y vuelve a abrirlo. Si sigue igual, avisa a Mario con este mensaje.</p>
+          </div>
+        )}
         <SiguientePaso resumen={datos.resumen} alIr={alIr} />
         <Resumen resumen={datos.resumen} activo={tarjeta} alElegir={setTarjeta} />
         <Tarjeta className="overflow-hidden">
@@ -166,7 +183,7 @@ function SiguientePaso({
     texto = "Se están analizando trabajos: aparecerán en Por revisar en cuanto terminen."
     destino = { vista: "cola", boton: "Ver la cola" }
   } else {
-    texto = "Todo al día. Deja los trabajos nuevos en la carpeta PENDIENTES de su comunidad y entrega: el programa los recoge solo."
+    texto = "Todo al día. Deja los trabajos nuevos sueltos (no dentro de otra carpeta) en la carpeta PENDIENTES de su comunidad y entrega: el programa los recoge solo en unos segundos."
   }
   return (
     <div role="note" aria-label="Siguiente paso" className="flex items-center gap-3 rounded-2xl bg-indigo-suave px-4 py-3 text-sm text-indigo-fuerte">

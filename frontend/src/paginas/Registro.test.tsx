@@ -35,6 +35,10 @@ describe("Registro", () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.mocked(api.registro).mockResolvedValue(DATOS)
+    vi.mocked(api.vigilante).mockResolvedValue({
+      activo: true, automatico: true, ultima_pasada: null, error: null,
+      carpeta_vigilada: "C:/CESUR_2026-2027/01_ENTRADA_TRABAJOS",
+    })
   })
 
   it("busca por nombre sin tildes ni mayúsculas", async () => {
@@ -104,6 +108,27 @@ describe("Registro", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: /Ámbar · devuelta/ }))
     expect(alAbrir).toHaveBeenCalledWith("e-1", false)
+  })
+
+  it("si no se están recogiendo los trabajos lo dice, con el motivo y la carpeta", async () => {
+    vi.mocked(api.vigilante).mockResolvedValue({
+      activo: true, automatico: true, ultima_pasada: null,
+      error: "RuntimeError: no se puede conectar con la base de datos",
+      carpeta_vigilada: "C:/CESUR_2026-2027/01_ENTRADA_TRABAJOS",
+    })
+    render(<Registro alAbrir={() => {}} />)
+
+    const alerta = await screen.findByRole("alert")
+    expect(alerta).toHaveTextContent("no está recogiendo los trabajos")
+    expect(alerta).toHaveTextContent("no se puede conectar con la base de datos")
+    expect(alerta).toHaveTextContent("C:/CESUR_2026-2027/01_ENTRADA_TRABAJOS")
+  })
+
+  it("funcionando, no alarma", async () => {
+    render(<Registro alAbrir={() => {}} />)
+
+    await screen.findByRole("note", { name: "Siguiente paso" })
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 
   it("enseña el avance por comunidad", async () => {

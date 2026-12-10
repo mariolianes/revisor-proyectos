@@ -64,6 +64,10 @@ class EstadoDelVigilante(BaseModel):
     activo: bool
     automatico: bool
     ultima_pasada: datetime | None
+    # Por qué falló la última pasada, si falló, y qué carpeta se mira: lo
+    # que el docente necesita para saber por qué un trabajo no entra.
+    error: str | None = None
+    carpeta_vigilada: str | None = None
 
 
 class Descarte(BaseModel):
@@ -196,9 +200,19 @@ def descartar_incidencia(cuerpo: Descarte, peticion: Request) -> Response:
 @router.get("/vigilante")
 def obtener_vigilante(peticion: Request) -> EstadoDelVigilante:
     vigilante = getattr(peticion.app.state, "vigilante", None)
+    carpeta = peticion.app.state.configuracion.carpeta_entregas
+    carpeta_vigilada = str(carpeta) if carpeta is not None else None
     if vigilante is None:
-        return EstadoDelVigilante(activo=False, automatico=False, ultima_pasada=None)
+        return EstadoDelVigilante(
+            activo=False, automatico=False, ultima_pasada=None,
+            error=(
+                "No se están vigilando las carpetas: falta la carpeta de entregas "
+                "o la de expedientes en el .env."
+            ),
+            carpeta_vigilada=carpeta_vigilada,
+        )
     return EstadoDelVigilante(
         activo=vigilante.activo, automatico=vigilante.automatico,
-        ultima_pasada=vigilante.ultima_pasada,
+        ultima_pasada=vigilante.ultima_pasada, error=vigilante.ultimo_error,
+        carpeta_vigilada=carpeta_vigilada,
     )

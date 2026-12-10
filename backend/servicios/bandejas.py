@@ -90,6 +90,28 @@ def archivos_pendientes(
     return encontrados
 
 
+def carpetas_en_pendientes(
+    cfg: ConfiguracionExpedientes, raiz_expedientes: Path
+) -> list[tuple[Path, str, str]]:
+    """Las carpetas que hay dentro de una PENDIENTES.
+
+    No se abren: solo se miran los archivos sueltos. Pero se dicen, para que
+    una descarga masiva descomprimida no se quede ahí sin que nadie lo sepa.
+    """
+    encontradas = []
+    for comunidad in cfg.comunidades:
+        for fase in cfg.fases:
+            carpeta = raiz_expedientes / ruta_entrada_pendientes(
+                cfg, comunidad.codigo, fase.codigo
+            )
+            if not carpeta.is_dir():
+                continue
+            for dentro in sorted(carpeta.iterdir()):
+                if dentro.is_dir():
+                    encontradas.append((dentro, comunidad.codigo, fase.codigo))
+    return encontradas
+
+
 def recorrer_bandejas(
     *,
     cfg: ConfiguracionExpedientes,
