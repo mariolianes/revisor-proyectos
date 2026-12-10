@@ -287,6 +287,34 @@ def confirmar(cuerpo: Confirmacion, peticion: Request) -> FichaDeLectura:
     return ficha
 
 
+@router.get("/entregas/{identificador}/documento")
+def obtener_documento(identificador: str, peticion: Request):
+    """El archivo de la entrega, para verlo junto a la revisión.
+
+    Se sirve la copia del expediente (o el archivo de la bandeja en las
+    entregas antiguas). Solo en el equipo del docente: el servidor escucha
+    en local.
+    """
+    from fastapi.responses import FileResponse
+
+    entrega = _almacen(peticion).por_id(identificador)
+    if entrega is None:
+        raise HTTPException(status_code=404, detail="Esa entrega no existe.")
+    configuracion = _configuracion(peticion)
+    ruta = (
+        localizar(configuracion.carpeta_entregas, entrega.nombre_archivo,
+                  configuracion.raiz_expedientes)
+        if configuracion.carpeta_entregas is not None else None
+    )
+    if ruta is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"El archivo «{entrega.nombre_archivo}» ya no está donde se guardó.",
+        )
+    tipo = "application/pdf" if ruta.suffix.lower() == ".pdf" else "application/octet-stream"
+    return FileResponse(ruta, media_type=tipo, content_disposition_type="inline")
+
+
 @router.get("/entregas/{identificador}")
 def obtener_ficha(identificador: str, peticion: Request) -> FichaDeLectura:
     """La ficha completa. Las medidas se recalculan, no se guardan."""

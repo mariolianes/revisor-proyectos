@@ -26,7 +26,7 @@ def crear_app(
     from backend.analisis import crear_proveedor
     from backend.api import (
         alumnos, analisis, cola, documentos, edicion, entregas, estado,
-        informes,
+        informes, registro,
     )
     from backend.configuracion import cargar
     from backend.empaquetado import raiz_de_recursos
@@ -129,6 +129,7 @@ def crear_app(
     app.include_router(alumnos.router)
     app.include_router(informes.router)
     app.include_router(cola.router)
+    app.include_router(registro.router)
 
     @app.get("/api/salud")
     def salud() -> dict[str, str]:
