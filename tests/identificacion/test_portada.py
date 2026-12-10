@@ -165,3 +165,56 @@ def test_una_portada_que_nombra_a_otro_detiene_la_asignacion(tmp_path: Path) -> 
 
     assert resultado.student_id is None
     assert resultado.a_incidencias
+
+
+def _docx(ruta, parrafos, salto_tras=None):
+    """Un DOCX mínimo: solo `word/document.xml`, que es lo que se lee."""
+    import zipfile
+
+    cuerpo = ""
+    for i, p in enumerate(parrafos):
+        cuerpo += f"<w:p><w:r><w:t>{p}</w:t></w:r></w:p>"
+        if salto_tras is not None and i == salto_tras:
+            cuerpo += '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        f"<w:body>{cuerpo}</w:body></w:document>"
+    )
+    with zipfile.ZipFile(ruta, "w") as z:
+        z.writestr("word/document.xml", xml)
+    return ruta
+
+
+def test_la_portada_de_un_docx_se_lee_sin_word(tmp_path):
+    from backend.identificacion.portada import texto_de_la_portada
+
+    ruta = _docx(tmp_path / "t.docx", ["Proyecto intermodular", "Ana Ejemplo Prueba"])
+
+    assert "Ana Ejemplo Prueba" in texto_de_la_portada(ruta)
+
+
+def test_la_portada_de_un_docx_no_pasa_de_las_primeras_paginas(tmp_path):
+    from backend.identificacion.portada import texto_de_la_portada
+
+    ruta = _docx(
+        tmp_path / "t.docx",
+        ["Portada", "Indice", "Desarrollo con Bruno Inventado citado"],
+        salto_tras=0,
+    )
+    ruta2 = _docx(tmp_path / "t2.docx", ["Portada", "x", "y", "Lejos"], salto_tras=None)
+
+    assert "Bruno" not in texto_de_la_portada(ruta, paginas=1)
+    assert "Lejos" in texto_de_la_portada(ruta2, paginas=1)
+
+
+def test_un_docx_roto_es_ilegible(tmp_path):
+    import pytest
+    from backend.extraccion.lectura import PdfIlegible
+    from backend.identificacion.portada import texto_de_la_portada
+
+    ruta = tmp_path / "roto.docx"
+    ruta.write_bytes(b"no es un zip")
+
+    with pytest.raises(PdfIlegible):
+        texto_de_la_portada(ruta)

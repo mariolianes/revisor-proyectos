@@ -47,12 +47,27 @@ dentro de la subcarpeta de su comunidad y su entrega. Por ejemplo:
 
   CESUR_2026-2027\01_ENTRADA_TRABAJOS\AND_ANDALUCIA\E02\PENDIENTES\
 
-Solo se miran las carpetas PENDIENTES. La carpeta INCIDENCIAS de cada
-comunidad es donde el programa deja lo que no ha podido identificar: es un
-destino, no un sitio del que coger trabajo.
+Solo se miran las carpetas PENDIENTES. Mientras el programa esta abierto,
+las revisa cada pocos segundos: lo que sabe con seguridad de quien es lo
+archiva en el expediente del alumno y lo analiza solo, de uno en uno. Lo
+dudoso lo deja en la pantalla "Incidencias" para que digas tu de quien es.
+Nunca mueve ni borra nada de las bandejas.
 
-En la pantalla "Entregas" veras lo que espera. El programa propone; tu
-confirmas. No corrige por su cuenta ni manda nada a ningun alumno.
+Se admiten PDF y DOCX. Un DOCX se convierte a PDF con el Word de este
+equipo; sin Word, queda en Incidencias y hay que guardarlo como PDF.
+
+Pantallas:
+  Registro     todo el alumnado, entregue o no, con el estado de cada fase.
+  Por revisar  lo analizado: a la izquierda la lista, en el centro la
+               revision y a la derecha el trabajo, que salta a la cita de
+               cada observacion. "Confirmar y siguiente" da la correccion por
+               cerrada (la decides tu) y abre la siguiente.
+  Incidencias  lo que el programa no ha podido resolver solo.
+
+Si prefieres confirmar tu cada trabajo antes de que se analice, pon en
+".env":  REVISOR_IDENTIFICACION_AUTOMATICA=no
+
+No manda nada a ningun alumno.
 
 
 Cosas que conviene saber

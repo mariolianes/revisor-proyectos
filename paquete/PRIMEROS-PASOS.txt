@@ -1,5 +1,5 @@
-PUESTA EN MARCHA - Revisor de Proyectos (version del 9 de diciembre de 2026)
-=========================================================================
+PUESTA EN MARCHA - Revisor de Proyectos (version del 10 de diciembre de 2026)
+==========================================================================
 
 Cinco pasos, en este orden. Despues de cada uno hay una comprobacion: si no
 sale lo que dice, para ahi y avisa.
@@ -84,11 +84,13 @@ confirma con la portada. Si no puede confirmarlo, lo aparta a INCIDENCIAS
 y te dice por que: nunca lo asigna a la persona equivocada. Despues lo
 renombra el solo a ALU-..._E1_v01.pdf dentro del expediente del alumno.
 
-  COMPROBACION:
-  1. El archivo aparece en "Esperan tu confirmacion".
-  2. Al confirmarlo, entra en el expediente del alumno correcto.
-  3. "Analizar" te pregunta antes de mandar nada al motor.
-  4. Al terminar: semaforo, observaciones con su cita, y un borrador.
+  COMPROBACION (espera unos 20 segundos, con el programa abierto):
+  1. En "Registro" el alumno sale como "Analizando" y, al terminar, con su
+     semaforo y "revisar". Si no se pudo saber de quien es, sale en
+     "Incidencias" con el motivo: alli eliges al alumno y se analiza.
+  2. En "Por revisar": la revision en el centro y el trabajo a la derecha.
+     Al pulsar la cita de una observacion, el trabajo salta a esa pagina.
+  3. Elige el semaforo final y pulsa "Confirmar y siguiente".
 
 
 PASO 5 - Lo que hay que mirar con calma

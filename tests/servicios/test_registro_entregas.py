@@ -82,3 +82,48 @@ def test_sin_raiz_de_expedientes_guarda_la_ruta_de_la_bandeja(entorno):
     r = _registrar(configuracion, origen, almacen)
 
     assert r.entrega.nombre_archivo == RELATIVA
+
+
+RELATIVA_DOCX = "AND_ANDALUCIA/E01/PENDIENTES/Ana_Ejemplo_Prueba_Proyecto.docx"
+
+
+def _convertidor_de_prueba(origen: Path, destino: Path) -> None:
+    escribir_pdf(destino, [["1. Introduccion", "Texto convertido desde Word."]])
+
+
+def _convertidor_sin_word(origen: Path, destino: Path) -> None:
+    from backend.extraccion.conversion import ConversionImposible
+    raise ConversionImposible("no hay Word en este equipo")
+
+
+@pytest.fixture
+def entorno_docx(entorno):
+    configuracion, _, almacen = entorno
+    origen = configuracion.carpeta_entregas / RELATIVA_DOCX
+    origen.write_bytes(b"PK\x03\x04 docx de prueba")
+    return configuracion, origen, almacen
+
+
+def test_un_docx_se_analiza_por_su_pdf_y_conserva_el_original(entorno_docx):
+    from backend.extraccion import _huella
+    configuracion, origen, almacen = entorno_docx
+
+    r = _registrar(configuracion, origen, almacen, relativa=RELATIVA_DOCX,
+                   convertir=_convertidor_de_prueba)
+
+    assert r.entrega.nombre_archivo.endswith("ALU-260023_E1_v01.pdf")
+    assert r.entrega.huella == _huella(origen)
+    carpeta = (configuracion.raiz_expedientes / r.entrega.nombre_archivo).parent
+    assert (carpeta / "ALU-260023_E1_v01.docx").is_file()
+    assert (carpeta / "ALU-260023_E1_v01.pdf").is_file()
+
+
+def test_un_docx_sin_word_no_se_registra_y_dice_por_que(entorno_docx):
+    from backend.extraccion.lectura import PdfIlegible
+    configuracion, origen, almacen = entorno_docx
+
+    with pytest.raises(PdfIlegible, match="Word"):
+        _registrar(configuracion, origen, almacen, relativa=RELATIVA_DOCX,
+                   convertir=_convertidor_sin_word)
+
+    assert almacen.listar() == []

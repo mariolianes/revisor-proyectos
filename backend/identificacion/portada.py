@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from backend.extraccion.lectura import abrir
+from backend.extraccion.lectura import PdfIlegible, abrir
 from backend.identificacion.determinista import CandidatoLocal
 from backend.identificacion.nombres import normalizar, palabras
 
@@ -40,11 +40,50 @@ def texto_de_la_portada(ruta: Path, paginas: int = PAGINAS_DE_PORTADA) -> str:
     Lanza `PdfIlegible` si el archivo no se puede abrir, igual que el resto
     de la capa de extracción: quien llame decide si eso es una incidencia.
     """
+    if ruta.suffix.lower() == ".docx":
+        return _portada_de_docx(ruta, paginas)
     with abrir(ruta) as documento:
         trozos = [
             documento[i].get_text() for i in range(min(paginas, documento.page_count))
         ]
     return "\n".join(trozos)
+
+
+# Sin saltos de página explícitos no se sabe dónde acaba la portada de un
+# DOCX (la paginación la hace Word al abrirlo): se toma un trozo del
+# principio del tamaño de unas pocas páginas.
+CARACTERES_POR_PAGINA_DOCX = 1500
+
+
+def _portada_de_docx(ruta: Path, paginas: int) -> str:
+    """El texto del principio de un DOCX, leído de su XML, sin Word.
+
+    Sirve solo para confirmar el nombre de la portada: el análisis lee el
+    PDF que Word convierte al registrar (`backend/extraccion/conversion.py`).
+    """
+    import re
+    import zipfile
+
+    try:
+        with zipfile.ZipFile(ruta) as z:
+            xml = z.read("word/document.xml").decode("utf-8", errors="replace")
+    except (zipfile.BadZipFile, KeyError, OSError) as fallo:
+        raise PdfIlegible(f"«{ruta.name}» no es un DOCX que se pueda leer.") from fallo
+    trozos: list[str] = []
+    saltos = 0
+    for marca in re.finditer(r'<w:t(?:\s[^>]*)?>([^<]*)</w:t>|</w:p>|<w:br [^>]*w:type="page"', xml):
+        if marca.group(0).startswith("<w:br"):
+            saltos += 1
+            if saltos >= paginas:
+                break
+        elif marca.group(0) == "</w:p>":
+            trozos.append("\n")
+        else:
+            trozos.append(marca.group(1))
+        if sum(len(t) for t in trozos) > CARACTERES_POR_PAGINA_DOCX * paginas:
+            break
+    from html import unescape
+    return unescape("".join(trozos))
 
 
 def aparece_en(nombre: str, texto: str) -> bool:
