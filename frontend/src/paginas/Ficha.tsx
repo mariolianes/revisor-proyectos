@@ -3,6 +3,8 @@ import { useEffect, useState } from "react"
 import { TablaComprobaciones } from "../componentes/TablaComprobaciones"
 import { PasosDelAnalisis, pasosEnCurso } from "../componentes/PasosDelAnalisis"
 import { RailDeProceso } from "../componentes/RailDeProceso"
+import { CierreDeLaEntrega } from "../componentes/guia/CierreDeLaEntrega"
+import { POR_REVISAR, REVISADAS } from "../lib/estados"
 import { api } from "../lib/api"
 import type { Entorno, FichaDeLectura, ResultadoAnalisis } from "../lib/tipos"
 
@@ -141,9 +143,11 @@ export function Ficha({ id, inicial, alVolver, alAbrirRevision }: Props) {
   const puedeAnalizar =
     entrega.estado === "RECIBIDO" && !entrega.motivo_bloqueo &&
     !hayConflictoDeVersion
-  // ANALIZADO es el único estado con una revisión guardada que consultar:
-  // RECIBIDO no la tiene todavía, y BLOQUEADO nunca llegó a analizarse.
-  const puedeVerRevision = entrega.estado === "ANALIZADO"
+  // Todo estado desde ANALIZADO tiene una revisión guardada que consultar
+  // (§16.1): RECIBIDO no la tiene todavía, y BLOQUEADO nunca llegó a
+  // analizarse.
+  const puedeVerRevision = POR_REVISAR.has(entrega.estado) || REVISADAS.has(entrega.estado)
+  const cerrada = REVISADAS.has(entrega.estado)
 
   // `confirmoDatosReales` solo llega a `true` cuando el docente pulsa el
   // botón de la pregunta de abajo, nunca por omisión: la primera llamada,
@@ -223,6 +227,12 @@ export function Ficha({ id, inicial, alVolver, alAbrirRevision }: Props) {
       </p>
 
       <RailDeProceso estado={entrega.estado} />
+
+      {cerrada && (
+        <CierreDeLaEntrega id={id} estado={entrega.estado} alDevolver={(nueva) =>
+          setFicha((antes) => (antes ? { ...antes, entrega: nueva } : antes))}
+        />
+      )}
 
       {hayConflictoDeVersion && (
         <div className="mb-10 max-w-lectura">

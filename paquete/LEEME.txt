@@ -64,6 +64,23 @@ Pantallas:
                cerrada (la decides tu) y abre la siguiente.
   Incidencias  lo que el programa no ha podido resolver solo.
 
+Arriba del Registro, "Siguiente paso" dice siempre que toca ahora y lleva
+alli con un boton.
+
+Donde queda cada cosa. En la carpeta de cada entrega del alumno, por ejemplo
+CESUR_2026-2027_EXPEDIENTES_ALUMNOS\ALU-260001_ENTREGA_1\ :
+  00_ORIGINAL          el trabajo del alumno (y su Word, si llego en Word)
+  02_INFORME_INTERNO   ..._INFORME_INTERNO.pdf           al analizar
+                       ..._INFORME_INTERNO_APROBADO.pdf  al confirmar tu revision
+  03_FEEDBACK_DOCENTE  ..._FEEDBACK_BORRADOR.pdf         al analizar
+                       ..._FEEDBACK_APROBADO.pdf         al confirmar tu revision
+Nada se borra ni se pisa: si se repite, el nuevo lleva _2, _3...
+
+Al confirmar una revision, la pantalla te dice donde ha quedado, con un
+boton para abrir la carpeta. Despues: "Copiar la devolucion", la pegas en el
+Aula Virtual y pulsas "Ya la he devuelto al alumno". Una entrega cerrada se
+vuelve a abrir desde el Registro (pulsando su celda), con todo eso a mano.
+
 Si prefieres confirmar tu cada trabajo antes de que se analice, pon en
 ".env":  REVISOR_IDENTIFICACION_AUTOMATICA=no
 

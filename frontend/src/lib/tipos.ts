@@ -460,6 +460,24 @@ export interface PeticionRevision {
   sintesis_provisional?: string | null
   /** «Confirmar y siguiente»: da la corrección por cerrada (APROBADO). */
   cerrar?: boolean
+  /** La devolución tal como la deja el docente (§16.10, D-004). */
+  devolucion?: Devolucion | null
+}
+
+/** Dónde ha quedado cada archivo de una entrega, con su ruta en el equipo. */
+export type ClaseDeArchivo =
+  | "original" | "informe_borrador" | "devolucion_borrador"
+  | "informe_aprobado" | "devolucion_aprobada"
+
+export interface ArchivoDeLaEntrega {
+  clase: ClaseDeArchivo
+  nombre: string
+  ruta: string
+}
+
+export interface ArchivosDeLaEntrega {
+  carpeta: string | null
+  archivos: ArchivoDeLaEntrega[]
 }
 
 

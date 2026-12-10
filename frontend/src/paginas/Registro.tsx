@@ -34,8 +34,12 @@ function Selector({
 
 /** Todo el alumnado del curso, entregue o no, con su estado en cada fase. */
 export function Registro({
-  alAbrir,
-}: { alAbrir: (entregaId: string, analizada: boolean) => void }) {
+  alAbrir, alIr,
+}: {
+  alAbrir: (entregaId: string, analizada: boolean) => void
+  // Llevar a otra pantalla desde «Siguiente paso».
+  alIr?: (vista: "revisar" | "incidencias" | "cola") => void
+}) {
   const [fase, setFase] = useState<Fase>("E1")
   const [datos, setDatos] = useState<RegistroT | null>(null)
   const [error, setError] = useState("")
@@ -96,6 +100,7 @@ export function Registro({
             </button>
           ))}
         </div>
+        <SiguientePaso resumen={datos.resumen} alIr={alIr} />
         <Resumen resumen={datos.resumen} activo={tarjeta} alElegir={setTarjeta} />
         <Tarjeta className="overflow-hidden">
           <div className="flex flex-wrap gap-2 border-b border-slate-100 p-3">
@@ -135,6 +140,43 @@ export function Registro({
           })}
         </Tarjeta>
       </aside>
+    </div>
+  )
+}
+
+
+/**
+ * Lo primero que Marcos tiene que hacer ahora, con un botón que lleva allí.
+ * Por orden: revisar lo analizado, decir de quién es lo dudoso, esperar a
+ * lo que se analiza; si no queda nada, dónde dejar los trabajos.
+ */
+function SiguientePaso({
+  resumen, alIr,
+}: { resumen: RegistroT["resumen"]; alIr?: (vista: "revisar" | "incidencias" | "cola") => void }) {
+  const plural = (n: number, uno: string, varios: string) => (n === 1 ? uno : varios)
+  let texto: string
+  let destino: { vista: "revisar" | "incidencias" | "cola"; boton: string } | null = null
+  if (resumen.por_revisar > 0) {
+    texto = `${resumen.por_revisar} ${plural(resumen.por_revisar, "trabajo analizado espera", "trabajos analizados esperan")} tu revisión.`
+    destino = { vista: "revisar", boton: "Ir a Por revisar" }
+  } else if (resumen.incidencias > 0) {
+    texto = `${resumen.incidencias} ${plural(resumen.incidencias, "archivo necesita", "archivos necesitan")} que digas de quién son.`
+    destino = { vista: "incidencias", boton: "Ir a Incidencias" }
+  } else if (resumen.total_cola > 0 || resumen.analizandose) {
+    texto = "Se están analizando trabajos: aparecerán en Por revisar en cuanto terminen."
+    destino = { vista: "cola", boton: "Ver la cola" }
+  } else {
+    texto = "Todo al día. Deja los trabajos nuevos en la carpeta PENDIENTES de su comunidad y entrega: el programa los recoge solo."
+  }
+  return (
+    <div role="note" aria-label="Siguiente paso" className="flex items-center gap-3 rounded-2xl bg-indigo-suave px-4 py-3 text-sm text-indigo-fuerte">
+      <span className="font-semibold">Siguiente paso:</span>
+      <span className="flex-1">{texto}</span>
+      {destino && alIr && (
+        <button onClick={() => alIr(destino!.vista)} className="rounded-xl bg-indigo px-3 py-1.5 text-[13px] font-semibold text-white">
+          {destino.boton}
+        </button>
+      )}
     </div>
   )
 }

@@ -3,7 +3,7 @@ import type {
   Entorno, EstadoGobernanza, FichaDeLectura, Pendiente, PeticionRevision,
   Propuesta, ResultadoAnalisis, Resultado, Seccion, CriterioDerivado,
   ListadoDisponible, ResultadoDeImportacion, InformeCentro, EstadoDeCola,
-  Registro, Incidencia, EstadoDelVigilante,
+  Registro, Incidencia, EstadoDelVigilante, ArchivosDeLaEntrega,
 } from "./tipos"
 
 const BASE = "/api"
@@ -173,4 +173,12 @@ export const api = {
     }),
   vigilante: () => pedir<EstadoDelVigilante>("/vigilante"),
   urlDocumento: (id: string) => `${BASE}/entregas/${encodeURIComponent(id)}/documento`,
+  // Dónde está cada cosa de una entrega, y abrir su carpeta (maestro §15.2).
+  archivos: (id: string) =>
+    pedir<ArchivosDeLaEntrega>(`/entregas/${encodeURIComponent(id)}/archivos`),
+  abrirCarpeta: (id: string) =>
+    pedir<void>(`/entregas/${encodeURIComponent(id)}/abrir-carpeta`, { method: "POST" }),
+  // D-004: el docente marca que ha devuelto el feedback al alumno.
+  marcarComunicada: (id: string) =>
+    pedir<EntregaRegistrada>(`/entregas/${encodeURIComponent(id)}/comunicada`, { method: "POST" }),
 }

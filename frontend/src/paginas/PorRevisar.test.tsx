@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -81,6 +81,23 @@ describe("PorRevisar", () => {
     await screen.findByText("Observación de ALU-260002")
     expect(vi.mocked(api.revisar).mock.calls[0][0]).toBe("e-1")
     expect(vi.mocked(api.revisar).mock.calls[0][1]).toMatchObject({ cerrar: true, semaforo_final_docente: "AMBAR" })
+  })
+
+  it("al cerrar dice que está guardado y lo que queda: copiar y marcar devuelta", async () => {
+    vi.mocked(api.revisar).mockImplementation(async (id: string) => resultado(id, "ALU-260001"))
+    vi.mocked(api.marcarComunicada).mockResolvedValue({} as never)
+    render(<PorRevisar />)
+    await screen.findByText("Observación de ALU-260001")
+
+    await userEvent.selectOptions(screen.getByLabelText("Semáforo final"), "AMBAR")
+    await userEvent.click(screen.getByRole("button", { name: /confirmar y siguiente/i }))
+
+    const aviso = await screen.findByRole("status")
+    expect(aviso).toHaveTextContent("(ALU-260001) cerrada")
+    expect(aviso).toHaveTextContent("guardados en su carpeta")
+    await userEvent.click(within(aviso).getByRole("button", { name: /ya la he devuelto/i }))
+    expect(api.marcarComunicada).toHaveBeenCalledWith("e-1")
+    expect(await within(aviso).findByText("Marcada como devuelta al alumno.")).toBeInTheDocument()
   })
 
   it("seleccionar una observación pasa su cita al visor", async () => {

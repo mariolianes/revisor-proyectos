@@ -90,7 +90,13 @@ renombra el solo a ALU-..._E1_v01.pdf dentro del expediente del alumno.
      "Incidencias" con el motivo: alli eliges al alumno y se analiza.
   2. En "Por revisar": la revision en el centro y el trabajo a la derecha.
      Al pulsar la cita de una observacion, el trabajo salta a esa pagina.
-  3. Elige el semaforo final y pulsa "Confirmar y siguiente".
+  3. Si quieres, ajusta el texto de la devolucion: es lo que recibira el
+     alumno.
+  4. Elige el semaforo final y pulsa "Confirmar y siguiente". Arriba sale
+     un aviso verde: dice que esta guardado y donde ("Ver donde esta cada
+     archivo", "Abrir la carpeta").
+  5. "Copiar la devolucion", pegala en el Aula Virtual y pulsa "Ya la he
+     devuelto al alumno". En el Registro sale como "devuelta".
 
 
 PASO 5 - Lo que hay que mirar con calma

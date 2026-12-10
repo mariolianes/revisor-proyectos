@@ -13,7 +13,7 @@ describe("RailDeProceso", () => {
 
     expect(textos).toEqual([
       "Recibida (está aquí)", "Analizada", "Con borrador", "En revisión",
-      "Aprobada",
+      "Aprobada", "Devuelta al alumno",
     ])
   })
 
@@ -43,10 +43,12 @@ describe("RailDeProceso", () => {
     )
   })
 
+  it("el recorrido acaba en COMUNICADO, como el §16.1 (D-004)", () => {
+    expect(PELDANOS.at(-1)).toEqual({ estado: "COMUNICADO", texto: "Devuelta al alumno" })
+  })
+
   it("un estado que no está en el recorrido no marca nada", () => {
-    // COMUNICADO existe en el §16.1 pero D-004 lo deja abierto y el raíl
-    // termina en APROBADO. Que llegue no debe pintar un peldaño equivocado.
-    render(<RailDeProceso estado="COMUNICADO" />)
+    render(<RailDeProceso estado="INVENTADO" />)
 
     expect(screen.queryByText(/está aquí/)).not.toBeInTheDocument()
   })

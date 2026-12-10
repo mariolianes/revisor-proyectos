@@ -32,8 +32,11 @@ export function celda(e: EstadoEnFase | null): Celda {
   if (e.en_cola) return { tono: "proceso", texto: "Analizando", categoria: "proceso", analizada: false }
   if (e.estado === "BLOQUEADO") return { tono: "peligro", texto: "Bloqueada", categoria: "problema", analizada: false }
   if (REVISADAS.has(e.estado)) {
+    // Cerrada: se abre su ficha, que dice dónde ha quedado cada cosa y
+    // permite marcarla como devuelta; ya no hay revisión pendiente.
     const s = SEMAFORO[e.semaforo_final ?? e.semaforo_propuesto ?? "GRIS"] ?? SEMAFORO.GRIS
-    return { tono: s.tono, texto: `${s.texto} · revisada`, categoria: "revisada", analizada: true }
+    const texto = e.estado === "COMUNICADO" ? "devuelta" : "revisada"
+    return { tono: s.tono, texto: `${s.texto} · ${texto}`, categoria: "revisada", analizada: false }
   }
   if (POR_REVISAR.has(e.estado)) {
     const s = SEMAFORO[e.semaforo_propuesto ?? "GRIS"] ?? SEMAFORO.GRIS

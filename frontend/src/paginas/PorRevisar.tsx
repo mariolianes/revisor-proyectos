@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 
+import { AvisoDeCierre } from "../componentes/guia/AvisoDeCierre"
+import type { Cierre } from "../componentes/guia/AvisoDeCierre"
 import { VisorPdf } from "../componentes/revision/VisorPdf"
 import { Pildora } from "../componentes/ui/Pildora"
 import { api } from "../lib/api"
@@ -38,6 +40,8 @@ export function PorRevisar({ inicial }: { inicial?: string }) {
   const [fase, setFase] = useState<Fase | "">("")
   const [ccaa, setCcaa] = useState("")
   const [error, setError] = useState("")
+  // La última revisión cerrada: el aviso dice dónde ha quedado y qué falta.
+  const [cierre, setCierre] = useState<Cierre | null>(null)
 
   const cargarLista = useCallback(async () => {
     try {
@@ -92,11 +96,20 @@ export function PorRevisar({ inicial }: { inicial?: string }) {
 
   if (pendientes === null) return <p className="text-slate-400">{error || "Cargando…"}</p>
 
+  const aviso = cierre && <AvisoDeCierre key={cierre.id} cierre={cierre} alQuitar={() => setCierre(null)} />
+
   if (pendientes.length === 0) {
     return (
-      <div className="rounded-2xl bg-white p-10 text-center shadow-tarjeta">
-        <p className="font-titulo text-lg font-bold text-slate-800">No queda nada por revisar</p>
-        <p className="mt-1 text-sm text-slate-500">Lo que se analice aparecerá aquí.</p>
+      <div className="space-y-4">
+        {aviso}
+        <div className="rounded-2xl bg-white p-10 text-center shadow-tarjeta">
+          <p className="font-titulo text-lg font-bold text-slate-800">No queda nada por revisar</p>
+          <p className="mx-auto mt-1 max-w-lg text-sm text-slate-500">
+            Lo que se analice aparecerá aquí solo. Lo ya revisado está en
+            Registro: pulsa la celda de un alumno para ver dónde ha quedado
+            cada archivo y marcar la devolución como entregada.
+          </p>
+        </div>
       </div>
     )
   }
@@ -104,7 +117,9 @@ export function PorRevisar({ inicial }: { inicial?: string }) {
   const comunidades = [...new Set(pendientes.map((p) => p.ccaa))].sort()
 
   return (
-    <div className="flex h-[calc(100vh-6.5rem)] gap-4">
+    <div className="flex h-[calc(100vh-6.5rem)] flex-col gap-3">
+    {aviso}
+    <div className="flex min-h-0 flex-1 gap-4">
       {!ampliado && (
         <aside className="flex w-64 shrink-0 flex-col overflow-hidden rounded-2xl bg-white shadow-tarjeta">
           <div className="flex gap-1.5 border-b border-slate-100 p-2.5">
@@ -157,7 +172,15 @@ export function PorRevisar({ inicial }: { inicial?: string }) {
               alVolver={() => {}}
               incrustado
               alSeleccionarCita={setCita}
-              alCerrada={() => void siguiente()}
+              alCerrada={(revisado) => {
+                const p = pendientes.find((x) => x.id === elegida)
+                setCierre({
+                  id: elegida, codigo: p?.codigo ?? revisado.entrega.codigo_alumno,
+                  nombre: p?.nombre ?? revisado.entrega.codigo_alumno,
+                  devolucion: revisado.devolucion,
+                })
+                void siguiente()
+              }}
             />
           )}
         </section>
@@ -168,6 +191,7 @@ export function PorRevisar({ inicial }: { inicial?: string }) {
           ? <VisorPdf url={api.urlDocumento(elegida)} cita={cita} ampliado={ampliado} onAmpliar={() => setAmpliado(!ampliado)} />
           : <p className="p-6 text-sm text-slate-400">Sin documento.</p>}
       </section>
+    </div>
     </div>
   )
 }

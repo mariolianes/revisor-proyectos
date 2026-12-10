@@ -371,7 +371,30 @@ describe("Revision", () => {
       nota_final_docente: null,
       motivo_modificacion_nota: null,
       sintesis_provisional: RESULTADO.informe.sintesis_provisional,
+      // La devolución también viaja entera: es del docente (D-004).
+      ...(RESULTADO.devolucion ? { devolucion: RESULTADO.devolucion } : {}),
     })
+  })
+
+  it("el docente ajusta la devolución y viaja al guardar", async () => {
+    if (!RESULTADO.devolucion) throw new Error("la prueba necesita una devolución")
+    render(<Revision id="id-1" inicial={RESULTADO} alVolver={vi.fn()} />)
+
+    const apertura = screen.getByLabelText("Apertura de la devolución")
+    fireEvent.change(apertura, { target: { value: "Buen arranque, con tu propio tono." } })
+    fireEvent.click(screen.getByRole("button", { name: /guardar la revisión/i }))
+    await screen.findByText(/guardado/i)
+
+    expect(api.revisar).toHaveBeenCalledWith("id-1", expect.objectContaining({
+      devolucion: { ...RESULTADO.devolucion, apertura: "Buen arranque, con tu propio tono." },
+    }))
+  })
+
+  it("dentro de Por revisar enseña los pasos y resalta el que toca", () => {
+    render(<Revision id="id-1" inicial={RESULTADO} alVolver={vi.fn()} incrustado />)
+
+    const pasos = screen.getByRole("list", { name: "Pasos de la revisión" })
+    expect(within(pasos).getByText(/Elige el semáforo final/).closest("li")).toHaveAttribute("aria-current", "step")
   })
 
   it("envía la decisión que se ha tomado en cada observación", async () => {

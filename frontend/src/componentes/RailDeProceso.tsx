@@ -7,9 +7,9 @@
  * ahí- y se dice aparte, con la tinta `senal`, que es lo que se reserva a lo
  * que espera una decisión del docente.
  *
- * COMUNICADO tampoco se pinta como alcanzable todavía: D-004 lo deja abierto
- * -no está decidido por qué canal llega el feedback al alumno-, así que el
- * raíl termina en APROBADO.
+ * El último peldaño es COMUNICADO: el docente marca que ha devuelto la
+ * devolución al alumno (D-004, validada; «Desbloquea la transición a
+ * COMUNICADO»).
  *
  * El motivo del bloqueo NO se repite aquí: la ficha ya lo dice con todas sus
  * letras, y verlo dos veces en la misma pantalla hace dudar de si son dos
@@ -24,6 +24,7 @@ export const PELDANOS: { estado: string; texto: string }[] = [
   { estado: "BORRADORES_GENERADOS", texto: "Con borrador" },
   { estado: "EN_REVISION_DOCENTE", texto: "En revisión" },
   { estado: "APROBADO", texto: "Aprobada" },
+  { estado: "COMUNICADO", texto: "Devuelta al alumno" },
 ]
 
 interface Props {

@@ -73,6 +73,39 @@ describe("Registro", () => {
     expect(alAbrir).toHaveBeenCalledWith("e-1", true)
   })
 
+  it("dice el siguiente paso y lleva a él", async () => {
+    const alIr = vi.fn()
+    render(<Registro alAbrir={() => {}} alIr={alIr} />)
+
+    const paso = await screen.findByRole("note", { name: "Siguiente paso" })
+    expect(paso).toHaveTextContent("1 trabajo analizado espera tu revisión")
+    await userEvent.click(within(paso).getByRole("button", { name: "Ir a Por revisar" }))
+    expect(alIr).toHaveBeenCalledWith("revisar")
+  })
+
+  it("con incidencias y nada por revisar, el paso es Incidencias", async () => {
+    vi.mocked(api.registro).mockResolvedValue({
+      ...DATOS, filas: [fila("ALU-260002", "Bruno Inventado Ficticio")],
+      resumen: { ...DATOS.resumen, por_revisar: 0, incidencias: 2 },
+    })
+    render(<Registro alAbrir={() => {}} alIr={() => {}} />)
+
+    expect(await screen.findByRole("note", { name: "Siguiente paso" }))
+      .toHaveTextContent("2 archivos necesitan que digas de quién son")
+  })
+
+  it("una entrega cerrada abre su ficha y se lee como devuelta si lo está", async () => {
+    const alAbrir = vi.fn()
+    vi.mocked(api.registro).mockResolvedValue({
+      ...DATOS,
+      filas: [fila("ALU-260001", "Ángela Ejemplo Prueba", { ...ANALIZADA, estado: "COMUNICADO", semaforo_final: "AMBAR" })],
+    })
+    render(<Registro alAbrir={alAbrir} />)
+
+    await userEvent.click(await screen.findByRole("button", { name: /Ámbar · devuelta/ }))
+    expect(alAbrir).toHaveBeenCalledWith("e-1", false)
+  })
+
   it("enseña el avance por comunidad", async () => {
     render(<Registro alAbrir={() => {}} />)
 

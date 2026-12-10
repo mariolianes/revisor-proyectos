@@ -5,8 +5,9 @@ import type { EstadoDeLaDecision } from "../componentes/Observacion"
 import { api } from "../lib/api"
 import { CODIGOS_SEMAFORO } from "../lib/tipos"
 import type {
-  ContinuidadFeedback, Decision, ResultadoAnalisis, ValoracionVerificada,
+  ContinuidadFeedback, Decision, Devolucion, ResultadoAnalisis, ValoracionVerificada,
 } from "../lib/tipos"
+import { PasosDeRevision } from "../componentes/guia/PasosDeRevision"
 
 // El vocabulario del §17.1 en castellano legible. El backend solo emite
 // PENDIENTE y NO_VERIFICABLE hoy -ver `backend/evolucion/continuidad.py`-,
@@ -198,6 +199,10 @@ export function Revision({
     inicial.informe.motivo_modificacion_nota ?? "",
   )
   const [sintesis, setSintesis] = useState<string>(inicial.informe.sintesis_provisional)
+  // La devolución es del docente en cuanto la toca (§16.10, D-004): viaja
+  // entera en cada `guardar()` y el servidor le pasa las mismas reglas que al
+  // texto del motor.
+  const [devolucionEditada, setDevolucionEditada] = useState<Devolucion | null>(inicial.devolucion)
 
   const { informe, devolucion } = resultado
   const motorSimulado = resultado.motor === "simulado"
@@ -302,6 +307,7 @@ export function Revision({
         nota_final_docente: notaFinalNumero,
         motivo_modificacion_nota: motivoNota.trim() === "" ? null : motivoNota,
         sintesis_provisional: sintesis,
+        ...(devolucionEditada ? { devolucion: devolucionEditada } : {}),
         ...(cerrar ? { cerrar: true } : {}),
       })
       setResultado(revisado)
@@ -317,6 +323,7 @@ export function Revision({
       )
       setMotivoNota(revisado.informe.motivo_modificacion_nota ?? "")
       setSintesis(revisado.informe.sintesis_provisional)
+      setDevolucionEditada(revisado.devolucion)
       setGuardado(true)
       if (cerrar) alCerrada?.(revisado)
     } catch (e) {
@@ -352,6 +359,8 @@ export function Revision({
           este trabajo: no lo uses para decidir nada.
         </p>
       )}
+
+      {incrustado && <PasosDeRevision semaforoElegido={semaforoFinal !== null} />}
 
       {!incrustado && (
         <button onClick={alVolver} className="text-[13px] text-gris mb-8">
@@ -755,20 +764,63 @@ export function Revision({
               )}
             </p>
           )}
-          <div className="max-w-lectura text-[14px] space-y-3">
-            <p>{devolucion.apertura}</p>
-            {devolucion.fortalezas.length > 0 && (
-              <ul className="list-disc pl-5 space-y-1">
-                {devolucion.fortalezas.map((f, i) => <li key={i}>{f}</li>)}
-              </ul>
-            )}
-            {devolucion.acciones.length > 0 && (
-              <ul className="list-disc pl-5 space-y-1">
-                {devolucion.acciones.map((a, i) => <li key={i}>{a}</li>)}
-              </ul>
-            )}
-            <p>{devolucion.cierre}</p>
-          </div>
+          {devolucionEditada && (
+            <div className="max-w-lectura space-y-3 text-[14px]">
+              <p className="text-[12px] font-semibold text-indigo-fuerte">
+                Es el texto que recibirá el alumno: ajústalo a tu tono antes de confirmar.
+              </p>
+              <label className="block">
+                <span className="text-[12px] text-gris">Apertura</span>
+                <textarea
+                  aria-label="Apertura de la devolución"
+                  value={devolucionEditada.apertura}
+                  onChange={(e) => setDevolucionEditada({ ...devolucionEditada, apertura: e.target.value })}
+                  rows={2}
+                  className="mt-1 w-full rounded-lg border border-grisclaro p-2"
+                />
+              </label>
+              {devolucionEditada.fortalezas.map((f, i) => (
+                <label key={`f${i}`} className="block">
+                  <span className="text-[12px] text-gris">Lo que funciona {i + 1}</span>
+                  <textarea
+                    aria-label={`Lo que funciona ${i + 1}`}
+                    value={f}
+                    onChange={(e) => setDevolucionEditada({
+                      ...devolucionEditada,
+                      fortalezas: devolucionEditada.fortalezas.map((x, j) => (j === i ? e.target.value : x)),
+                    })}
+                    rows={2}
+                    className="mt-1 w-full rounded-lg border border-grisclaro p-2"
+                  />
+                </label>
+              ))}
+              {devolucionEditada.acciones.map((a, i) => (
+                <label key={`a${i}`} className="block">
+                  <span className="text-[12px] text-gris">Lo que conviene mejorar {i + 1}</span>
+                  <textarea
+                    aria-label={`Lo que conviene mejorar ${i + 1}`}
+                    value={a}
+                    onChange={(e) => setDevolucionEditada({
+                      ...devolucionEditada,
+                      acciones: devolucionEditada.acciones.map((x, j) => (j === i ? e.target.value : x)),
+                    })}
+                    rows={2}
+                    className="mt-1 w-full rounded-lg border border-grisclaro p-2"
+                  />
+                </label>
+              ))}
+              <label className="block">
+                <span className="text-[12px] text-gris">Cierre</span>
+                <textarea
+                  aria-label="Cierre de la devolución"
+                  value={devolucionEditada.cierre}
+                  onChange={(e) => setDevolucionEditada({ ...devolucionEditada, cierre: e.target.value })}
+                  rows={2}
+                  className="mt-1 w-full rounded-lg border border-grisclaro p-2"
+                />
+              </label>
+            </div>
+          )}
         </section>
       )}
 

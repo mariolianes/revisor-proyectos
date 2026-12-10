@@ -123,6 +123,7 @@ export default function App() {
   } else if (vista === "registro") {
     contenido = (
       <Registro
+        alIr={(destino) => { setVista(destino); setRevisarInicial(undefined) }}
         alAbrir={(id, analizada) => {
           if (analizada) { setRevisarInicial(id); setVista("revisar") }
           else setFichaAbierta({ id, leida: null })
