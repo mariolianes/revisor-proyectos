@@ -794,7 +794,7 @@ export function Revision({
         <button
           onClick={() => void guardar()}
           disabled={guardando}
-          className="px-4 py-2 text-[13px] bg-tinta text-papel disabled:opacity-30"
+          className="px-4 py-2 text-[13px] rounded-xl bg-indigo font-semibold text-white shadow-boton disabled:opacity-30"
         >
           {guardando ? "Guardando…" : "Guardar la revisión"}
         </button>

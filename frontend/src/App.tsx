@@ -7,9 +7,9 @@ import type { Miga } from "./componentes/Migas"
 import { api } from "./lib/api"
 import type { EstadoDeCola, FichaDeLectura, ResultadoAnalisis } from "./lib/tipos"
 import { Alumnos } from "./paginas/Alumnos"
+import { Cola } from "./paginas/Cola"
 import { Documentos } from "./paginas/Documentos"
 import { Editor } from "./paginas/Editor"
-import { Entregas } from "./paginas/Entregas"
 import { Estado } from "./paginas/Estado"
 import { Ficha } from "./paginas/Ficha"
 import { Incidencias } from "./paginas/Incidencias"
@@ -92,10 +92,6 @@ export default function App() {
   if (revisionAbierta) migas.push({ texto: "Revisión" })
   if (anclaEditando) migas.push({ texto: "Editor" })
 
-  const entregas = (
-    <Entregas alAbrirFicha={(id, leida) => setFichaAbierta({ id, leida: leida ?? null })} />
-  )
-
   let contenido
   if (revisionAbierta) {
     contenido = (
@@ -157,10 +153,14 @@ export default function App() {
       </div>
     )
   } else {
-    // «Cola de análisis»: la bandeja de siempre con la cola, hasta que se
-    // restilice en la tarea siguiente.
-    contenido = entregas
+    contenido = <Cola alAbrirFicha={(id) => setFichaAbierta({ id, leida: null })} />
   }
+
+  // Las pantallas de antes (ficha, editor, alumnos…) van sobre una tarjeta
+  // blanca; las nuevas ya traen sus propias tarjetas.
+  const enTarjeta = Boolean(fichaAbierta || revisionAbierta || anclaEditando)
+    || vista === "alumnos" || vista === "informes" || vista === "estado"
+    || vista === "criterios"
 
   return (
     <div className="flex h-screen overflow-hidden bg-fondo">
@@ -175,7 +175,9 @@ export default function App() {
           {TITULO[vista]}
         </h1>
         {migas.length > 1 && <Migas migas={migas} />}
-        {contenido}
+        {enTarjeta ? (
+          <div className="rounded-2xl bg-white p-8 shadow-tarjeta">{contenido}</div>
+        ) : contenido}
       </main>
     </div>
   )

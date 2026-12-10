@@ -3,13 +3,15 @@ export default {
   theme: {
     extend: {
       colors: {
-        papel: "#FAFAF8",
-        tinta: "#111111",
-        grisclaro: "#E5E4E0",
-        gris: "#6B6B66",
-        // Una sola tinta de color, reservada a señalar la relación entre
-        // una seccion y lo que deriva de ella. No decora nada mas.
-        senal: "#C1301B",
+        // Los nombres de antes, con los valores del estilo «claro vibrante»:
+        // las pantallas que no se han rehecho se leen igual que las nuevas.
+        papel: "#ffffff",
+        tinta: "#1e293b",
+        grisclaro: "#e9ebf2",
+        gris: "#64748b",
+        // Una sola tinta de color, reservada a lo que espera una decisión
+        // del docente. No decora nada mas.
+        senal: "#b45309",
         // «Claro vibrante» (diseño 2026-12-10): índigo principal y estados
         // con color. Cada tono con su fondo suave y su texto fuerte.
         indigo: { DEFAULT: "#4f46e5", suave: "#eef2ff", fuerte: "#4338ca" },

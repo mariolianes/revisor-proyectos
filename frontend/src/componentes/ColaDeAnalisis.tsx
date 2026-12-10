@@ -97,7 +97,7 @@ export function ColaDeAnalisis({ listas, alAvanzar, alAbrirFicha }: Props) {
             <button
               onClick={() => void lanzar(true)}
               disabled={enviando}
-              className="px-4 py-2 text-[13px] bg-tinta text-papel disabled:opacity-30"
+              className="px-4 py-2 text-[13px] rounded-xl bg-indigo font-semibold text-white shadow-boton disabled:opacity-30"
             >
               {enviando ? "Enviando…" : "Sí, enviarlas al proveedor"}
             </button>
@@ -140,7 +140,7 @@ export function ColaDeAnalisis({ listas, alAvanzar, alAbrirFicha }: Props) {
             <button
               onClick={() => void lanzar()}
               disabled={enviando}
-              className="px-4 py-2 text-[13px] bg-tinta text-papel disabled:opacity-30"
+              className="px-4 py-2 text-[13px] rounded-xl bg-indigo font-semibold text-white shadow-boton disabled:opacity-30"
             >
               Analizar {listas === 1 ? "la entrega lista" : `las ${listas} entregas listas`}
             </button>

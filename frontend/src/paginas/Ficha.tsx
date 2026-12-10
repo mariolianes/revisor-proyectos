@@ -238,7 +238,7 @@ export function Ficha({ id, inicial, alVolver, alAbrirRevision }: Props) {
           <button
             onClick={() => void elegirVersion()}
             disabled={eligiendo}
-            className="px-4 py-2 text-[13px] bg-tinta text-papel disabled:opacity-30"
+            className="px-4 py-2 text-[13px] rounded-xl bg-indigo font-semibold text-white shadow-boton disabled:opacity-30"
           >
             {eligiendo ? "Guardando…" : "Esta es la versión que vale"}
           </button>
@@ -263,7 +263,7 @@ export function Ficha({ id, inicial, alVolver, alAbrirRevision }: Props) {
                 <button
                   onClick={() => analizar(true)}
                   disabled={analizando}
-                  className="px-4 py-2 text-[13px] bg-tinta text-papel disabled:opacity-30"
+                  className="px-4 py-2 text-[13px] rounded-xl bg-indigo font-semibold text-white shadow-boton disabled:opacity-30"
                 >
                   {analizando ? "Enviando…" : "Sí, enviarlo al proveedor"}
                 </button>
@@ -289,7 +289,7 @@ export function Ficha({ id, inicial, alVolver, alAbrirRevision }: Props) {
               <button
                 onClick={() => analizar()}
                 disabled={analizando}
-                className="px-4 py-2 text-[13px] bg-tinta text-papel disabled:opacity-30"
+                className="px-4 py-2 text-[13px] rounded-xl bg-indigo font-semibold text-white shadow-boton disabled:opacity-30"
               >
                 {analizando ? "Analizando…" : "Analizar"}
               </button>

@@ -17,6 +17,12 @@
   }
 }
 
+@layer base {
+  h2, h3 {
+    @apply font-titulo;
+  }
+}
+
 @layer components {
   /* El texto normativo se lee a medida de lectura, nunca a todo lo ancho. */
   .prosa {

@@ -316,7 +316,7 @@ export function DialogoGuardar({
             Cancelar
           </button>
           <button onClick={confirmar} disabled={!puedeGuardar}
-                  className="px-4 py-2 text-[13px] bg-tinta text-papel disabled:opacity-30">
+                  className="px-4 py-2 text-[13px] rounded-xl bg-indigo font-semibold text-white shadow-boton disabled:opacity-30">
             {enviando ? "Guardando…" : "Guardar"}
           </button>
         </div>
