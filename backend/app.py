@@ -141,7 +141,14 @@ def crear_app(
     # frontend compilado viaja dentro del ejecutable, no al lado del .py.
     dist = raiz_de_recursos() / "frontend" / "dist"
     if dist.is_dir():
+        import mimetypes
+
         from fastapi.staticfiles import StaticFiles
+
+        # El trabajador de pdf.js es un `.mjs`. En Windows el tipo lo saca
+        # del registro y puede faltar: el navegador se niega a cargar un
+        # módulo servido como texto y el visor de PDF no abriría.
+        mimetypes.add_type("text/javascript", ".mjs")
         app.mount("/", StaticFiles(directory=dist, html=True), name="frontend")
 
     return app
